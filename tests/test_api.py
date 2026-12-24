@@ -33,8 +33,16 @@ def test_health(client: TestClient) -> None:
     assert response.json() == {
         "status": "ok",
         "planner": "rules",
-        "shop_domain": "aksen-demo.myshopify.com",
+        "shop_domain": "pandu-demo.myshopify.com",
     }
+
+
+def test_health_uses_env_shop_domain(
+    workdir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PANDU_SHOP_DOMAIN", "env-demo.myshopify.com")
+    custom = TestClient(create_app(static_dir=workdir))
+    assert custom.get("/api/health").json()["shop_domain"] == "env-demo.myshopify.com"
 
 
 def test_chat_response_shape_and_auto_session(client: TestClient) -> None:
@@ -55,6 +63,7 @@ def test_chat_response_shape_and_auto_session(client: TestClient) -> None:
     assert payload["session_id"].startswith("ses-")
     assert payload["intent"] == "greeting"
     assert payload["status"] == "answered"
+    assert "Demo Store" in payload["reply"]
     assert payload["products"] == []
     assert payload["checkout_url"] is None
     assert payload["handoff_id"] is None
@@ -66,18 +75,18 @@ def test_chat_response_shape_and_auto_session(client: TestClient) -> None:
 
 def test_chat_keeps_given_session_and_context(client: TestClient) -> None:
     first = client.post(
-        "/api/chat", json={"session_id": "api-ctx", "message": "cari kemeja linen"}
+        "/api/chat", json={"session_id": "api-ctx", "message": "cari Everyday Hoodie"}
     ).json()
     assert first["session_id"] == "api-ctx"
     assert first["intent"] == "search"
-    assert first["products"][0]["id"] == "linen-shirt-sage"
+    assert first["products"][0]["id"] == "everyday-hoodie"
 
     second = client.post(
         "/api/chat", json={"session_id": "api-ctx", "message": "harganya berapa?"}
     ).json()
     assert second["intent"] == "price"
     assert second["status"] == "answered"
-    assert "Rp249.000" in second["reply"]
+    assert "$39.99" in second["reply"]
     assert second["meta"]["tool_calls"] == ["get_product"]
 
 
@@ -85,36 +94,72 @@ def test_chat_product_card_shape(client: TestClient) -> None:
     payload = client.post("/api/chat", json={"message": "kaos basic"}).json()
     assert payload["intent"] == "search"
     card = payload["products"][0]
-    assert set(card) == {"id", "title", "price_idr", "description", "tags", "variants"}
-    assert card["id"] == "kaos-basic-putih"
-    assert card["title"] == "Kaos Basic Cotton Combed 30s"
-    assert card["price_idr"] == 129000
-    assert isinstance(card["variants"], list) and len(card["variants"]) == 5
-    assert set(card["variants"][0]) == {"id", "size", "color", "stock"}
+    assert set(card) == {
+        "id",
+        "title",
+        "description",
+        "vendor",
+        "product_type",
+        "tags",
+        "price_cents",
+        "variants",
+    }
+    assert card["id"] == "classic-cotton-tee"
+    assert card["title"] == "Classic Cotton Tee"
+    assert card["price_cents"] == 1999
+    assert card["vendor"] == "Demo Apparel"
+    assert card["product_type"] == "Apparel"
+    assert isinstance(card["variants"], list) and len(card["variants"]) == 3
+    assert set(card["variants"][0]) == {
+        "id",
+        "sku",
+        "option_name",
+        "option_value",
+        "price_cents",
+        "compare_at_price_cents",
+        "stock",
+    }
+    assert card["variants"][0]["id"] == "900001"
+    assert card["variants"][0]["option_value"] == "S"
+    assert card["variants"][0]["price_cents"] == 1999
+    assert card["variants"][0]["compare_at_price_cents"] == 2999
 
 
-def test_chat_checkout_and_products_grounded(client: TestClient) -> None:
+def test_chat_checkout_variant_grounded(client: TestClient) -> None:
     payload = client.post(
         "/api/chat",
-        json={"message": "checkout kaos basic ukuran M warna putih"},
+        json={"message": "checkout Classic Cotton Tee ukuran M"},
     ).json()
     assert payload["intent"] == "checkout"
     assert payload["status"] == "answered"
-    assert payload["checkout_url"] == "https://aksen-demo.myshopify.com/cart/100102:1"
+    assert payload["checkout_url"] == "https://pandu-demo.myshopify.com/cart/900002:1"
     assert payload["checkout_url"] in payload["reply"]
-    assert "Rp129.000" in payload["reply"]
+    assert "$19.99" in payload["reply"]
     assert "create_checkout_link" in payload["meta"]["tool_calls"]
-    assert payload["products"][0]["id"] == "kaos-basic-putih"
+    assert payload["products"][0]["id"] == "classic-cotton-tee"
+
+
+def test_chat_checkout_single_variant_without_size(client: TestClient) -> None:
+    payload = client.post(
+        "/api/chat",
+        json={"message": "checkout Ceramic Coffee Mug"},
+    ).json()
+    assert payload["intent"] == "checkout"
+    assert payload["status"] == "answered"
+    assert payload["checkout_url"] == "https://pandu-demo.myshopify.com/cart/900007:1"
+    assert "$12.50" in payload["reply"]
+    assert "Default" in payload["reply"]
 
 
 def test_chat_city_field_is_used_for_shipping(client: TestClient) -> None:
     payload = client.post(
-        "/api/chat", json={"session_id": "ship", "message": "ongkir kaos basic", "city": "Bandung"}
+        "/api/chat",
+        json={"session_id": "ship", "message": "ongkir Classic Cotton Tee", "city": "Bandung"},
     ).json()
     assert payload["intent"] == "shipping"
     assert payload["status"] == "answered"
     assert "Bandung" in payload["reply"]
-    assert "Rp22.000" in payload["reply"]
+    assert "$2.50" in payload["reply"]
 
 
 def test_chat_handoff_is_listed_in_handoffs(client: TestClient) -> None:
@@ -173,8 +218,8 @@ def test_metrics_initially_zero(client: TestClient) -> None:
 
 
 def test_metrics_after_chat_flows(client: TestClient) -> None:
-    client.post("/api/chat", json={"session_id": "m1", "message": "kaos basic"})
-    client.post("/api/chat", json={"session_id": "m1", "message": "checkout M hitam"})
+    client.post("/api/chat", json={"session_id": "m1", "message": "Classic Cotton Tee"})
+    client.post("/api/chat", json={"session_id": "m1", "message": "checkout Classic Cotton Tee M"})
     client.post("/api/chat", json={"session_id": "m2", "message": "status pesanan saya"})
     payload = client.get("/api/metrics").json()
     assert payload == {
@@ -217,14 +262,14 @@ def test_chat_message_city_overrides_city_field(client: TestClient) -> None:
         "/api/chat",
         json={
             "session_id": "city-prec",
-            "message": "Ongkir Kaos Basic ke Jakarta berapa?",
+            "message": "Ongkir Classic Cotton Tee ke Jakarta berapa?",
             "city": "Bandung",
         },
     ).json()
     assert payload["intent"] == "shipping"
     assert payload["status"] == "answered"
     assert "Jakarta" in payload["reply"]
-    assert "Rp12.000" in payload["reply"]
+    assert "$1.50" in payload["reply"]
     assert "Bandung" not in payload["reply"]
 
 

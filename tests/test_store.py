@@ -6,6 +6,8 @@ import pytest
 
 from pandu.funnel import FunnelTracker
 from pandu.store import (
+    DEFAULT_CSV_PATH,
+    DEFAULT_SHOP_DOMAIN,
     CatalogStore,
     HandoffStore,
     SessionStore,
@@ -19,98 +21,157 @@ def catalog() -> CatalogStore:
 
 
 def test_catalog_fixture_matches_contract(catalog: CatalogStore) -> None:
-    assert catalog.catalog.store_name == "Aksen"
-    assert catalog.shop_domain == "aksen-demo.myshopify.com"
-    assert catalog.catalog.currency == "IDR"
-    assert len(catalog.products) == 6
+    assert catalog.catalog.store_name == "Demo Store"
+    assert catalog.shop_domain == "pandu-demo.myshopify.com"
+    assert catalog.catalog.currency == "USD"
+    assert len(catalog.products) == 10
+    assert DEFAULT_CSV_PATH.name == "shopify-dummy-products.csv"
+    assert DEFAULT_CSV_PATH.is_file()
+    assert not (DEFAULT_CSV_PATH.parent / "catalog.json").exists()
 
     by_id = {product.id: product for product in catalog.products}
     expected = {
-        "kaos-basic-putih": ("Kaos Basic Cotton Combed 30s", 129000, ["atasan", "kaos", "basic", "unisex"]),
-        "linen-shirt-sage": ("Kemeja Linen Sage", 249000, ["atasan", "kemeja", "linen"]),
-        "celana-chino-navy": ("Celana Chino Navy", 219000, ["bawahan", "celana", "chino"]),
-        "tote-canvas-aksen": ("Tote Bag Canvas Aksen", 89000, ["aksesori", "tote", "tas"]),
-        "topi-baseball-aksen": ("Topi Baseball Aksen", 99000, ["aksesori", "topi", "headwear"]),
-        "jaket-bomber-hijau": ("Jaket Bomber Hijau", 399000, ["outerwear", "jaket", "bomber"]),
+        "classic-cotton-tee": ("Classic Cotton Tee", 1999, "Demo Apparel", "Apparel", ["sample", "t-shirt", "unisex"]),
+        "everyday-hoodie": ("Everyday Hoodie", 3999, "Demo Apparel", "Apparel", ["sample", "hoodie", "unisex"]),
+        "ceramic-coffee-mug": ("Ceramic Coffee Mug", 1250, "Demo Home", "Drinkware", ["sample", "mug", "kitchen"]),
+        "canvas-tote-bag": ("Canvas Tote Bag", 1400, "Demo Goods", "Bags", ["sample", "tote", "eco"]),
+        "stainless-water-bottle": (
+            "Stainless Steel Water Bottle",
+            2499,
+            "Demo Goods",
+            "Drinkware",
+            ["sample", "bottle", "fitness"],
+        ),
+        "wireless-earbuds": ("Wireless Earbuds", 4999, "Demo Tech", "Electronics", ["sample", "audio", "gadget"]),
+        "leather-card-wallet": (
+            "Leather Card Wallet",
+            2900,
+            "Demo Goods",
+            "Accessories",
+            ["sample", "wallet", "leather"],
+        ),
+        "scented-soy-candle": ("Scented Soy Candle", 1699, "Demo Home", "Home Decor", ["sample", "candle", "home"]),
+        "minimal-wall-clock": ("Minimal Wall Clock", 3400, "Demo Home", "Home Decor", ["sample", "clock", "decor"]),
+        "yoga-mat-pro": ("Yoga Mat Pro", 2799, "Demo Fitness", "Fitness", ["sample", "yoga", "fitness"]),
     }
-    for product_id, (title, price, tags) in expected.items():
+    for product_id, (title, price, vendor, product_type, tags) in expected.items():
         product = by_id[product_id]
         assert product.title == title
-        assert product.price_idr == price
+        assert product.price_cents == price
+        assert product.vendor == vendor
+        assert product.product_type == product_type
         assert product.tags == tags
         assert product.description
+        assert product.published is True
+        assert product.image_src and product.image_src.startswith("https://")
 
 
 def test_catalog_variants_match_contract(catalog: CatalogStore) -> None:
     by_id = {product.id: product for product in catalog.products}
     flattened = {
-        product_id: [(variant.id, variant.size, variant.color, variant.stock) for variant in product.variants]
+        product_id: [
+            (
+                variant.id,
+                variant.sku,
+                variant.option_name,
+                variant.option_value,
+                variant.price_cents,
+                variant.compare_at_price_cents,
+                variant.stock,
+            )
+            for variant in product.variants
+        ]
         for product_id, product in by_id.items()
     }
-    assert flattened["kaos-basic-putih"] == [
-        ("100101", "S", "Putih", 7),
-        ("100102", "M", "Putih", 2),
-        ("100103", "L", "Putih", 0),
-        ("100104", "M", "Hitam", 4),
-        ("100105", "L", "Hitam", 1),
+    assert flattened["classic-cotton-tee"] == [
+        ("900001", "TEE-CLS-S", "Size", "S", 1999, 2999, 100),
+        ("900002", "TEE-CLS-M", "Size", "M", 1999, 2999, 100),
+        ("900003", "TEE-CLS-L", "Size", "L", 2199, 3199, 100),
     ]
-    assert flattened["linen-shirt-sage"] == [
-        ("100201", "S", "Sage", 3),
-        ("100202", "M", "Sage", 5),
-        ("100203", "L", "Sage", 0),
-        ("100204", "M", "Krem", 6),
+    assert flattened["everyday-hoodie"] == [
+        ("900004", "HOD-EVD-S", "Size", "S", 3999, 5499, 75),
+        ("900005", "HOD-EVD-M", "Size", "M", 3999, 5499, 75),
+        ("900006", "HOD-EVD-L", "Size", "L", 4299, 5799, 75),
     ]
-    assert flattened["celana-chino-navy"] == [
-        ("100301", "30", "Navy", 2),
-        ("100302", "32", "Navy", 4),
-        ("100303", "34", "Navy", 0),
-        ("100304", "32", "Khaki", 1),
+    assert flattened["ceramic-coffee-mug"] == [
+        ("900007", "MUG-CER-01", "Title", "Default Title", 1250, 1600, 200),
     ]
-    assert flattened["tote-canvas-aksen"] == [
-        ("100401", "-", "Natural", 12),
-        ("100402", "-", "Hitam", 5),
+    assert flattened["canvas-tote-bag"] == [
+        ("900008", "BAG-TOT-01", "Title", "Default Title", 1400, 1800, 150),
     ]
-    assert flattened["topi-baseball-aksen"] == [
-        ("100501", "-", "Navy", 8),
-        ("100502", "-", "Krem", 0),
+    assert flattened["stainless-water-bottle"] == [
+        ("900009", "BTL-STL-01", "Title", "Default Title", 2499, 3200, 120),
     ]
-    assert flattened["jaket-bomber-hijau"] == [
-        ("100601", "M", "Hijau", 2),
-        ("100602", "L", "Hijau", 3),
-        ("100603", "XL", "Hitam", 1),
+    assert flattened["wireless-earbuds"] == [
+        ("900010", "AUD-EAR-01", "Title", "Default Title", 4999, 7999, 90),
+    ]
+    assert flattened["leather-card-wallet"] == [
+        ("900011", "WAL-LTH-01", "Title", "Default Title", 2900, 3900, 140),
+    ]
+    assert flattened["scented-soy-candle"] == [
+        ("900012", "CND-SOY-01", "Title", "Default Title", 1699, 2200, 180),
+    ]
+    assert flattened["minimal-wall-clock"] == [
+        ("900013", "CLK-MIN-01", "Title", "Default Title", 3400, 4500, 60),
+    ]
+    assert flattened["yoga-mat-pro"] == [
+        ("900014", "MAT-YGA-01", "Title", "Default Title", 2799, 3600, 110),
     ]
 
 
 def test_catalog_lookup_by_product_and_variant(catalog: CatalogStore) -> None:
-    product = catalog.get_product("kaos-basic-putih")
-    assert product is not None and product.price_idr == 129000
+    product = catalog.get_product("classic-cotton-tee")
+    assert product is not None and product.price_cents == 1999
     assert catalog.get_product("tidak-ada") is None
-    found = catalog.find_variant("100402")
+    found = catalog.find_variant("900003")
     assert found is not None
-    assert found[0].id == "tote-canvas-aksen"
-    assert found[1].color == "Hitam" and found[1].stock == 5
+    assert found[0].id == "classic-cotton-tee"
+    assert found[1].option_value == "L" and found[1].price_cents == 2199 and found[1].stock == 100
+    mug = catalog.find_variant("900007")
+    assert mug is not None and mug[0].id == "ceramic-coffee-mug" and mug[1].stock == 200
     assert catalog.find_variant("999999") is None
 
 
 @pytest.mark.parametrize(
     ("query", "expected"),
     [
-        ("kaos", ["kaos-basic-putih"]),
-        ("kaos basic", ["kaos-basic-putih"]),
-        ("t-shirt", ["kaos-basic-putih"]),
-        ("tshirt", ["kaos-basic-putih"]),
-        ("kemeja linen", ["linen-shirt-sage"]),
-        ("linen shirt", ["linen-shirt-sage"]),
-        ("celana chino", ["celana-chino-navy"]),
-        ("pants", ["celana-chino-navy"]),
-        ("tote bag", ["tote-canvas-aksen"]),
-        ("baseball cap", ["topi-baseball-aksen"]),
-        ("jacket", ["jaket-bomber-hijau"]),
-        ("bawahan", ["celana-chino-navy"]),
-        ("outerwear", ["jaket-bomber-hijau"]),
-        ("kaos hitam", ["kaos-basic-putih"]),
-        ("celana navy", ["celana-chino-navy"]),
-        ("sage", ["linen-shirt-sage"]),
+        ("kaos", ["classic-cotton-tee"]),
+        ("kaos basic", ["classic-cotton-tee"]),
+        ("t-shirt", ["classic-cotton-tee"]),
+        ("tshirt", ["classic-cotton-tee"]),
+        ("tee", ["classic-cotton-tee"]),
+        ("classic cotton tee", ["classic-cotton-tee"]),
+        ("katun", ["classic-cotton-tee"]),
+        ("jaket", ["everyday-hoodie"]),
+        ("hoodie", ["everyday-hoodie"]),
+        ("cangkir", ["ceramic-coffee-mug"]),
+        ("gelas", ["ceramic-coffee-mug"]),
+        ("mug", ["ceramic-coffee-mug"]),
+        ("ceramic coffee mug", ["ceramic-coffee-mug"]),
+        ("MUG-CER-01", ["ceramic-coffee-mug"]),
+        ("tas", ["canvas-tote-bag"]),
+        ("tote bag", ["canvas-tote-bag"]),
+        ("bag", ["canvas-tote-bag"]),
+        ("canvas", ["canvas-tote-bag"]),
+        ("kanvas", ["canvas-tote-bag"]),
+        ("botol", ["stainless-water-bottle"]),
+        ("botol minum", ["stainless-water-bottle"]),
+        ("tumbler", ["stainless-water-bottle"]),
+        ("bottle", ["stainless-water-bottle"]),
+        ("earbuds", ["wireless-earbuds"]),
+        ("earphone", ["wireless-earbuds"]),
+        ("headphone", ["wireless-earbuds"]),
+        ("earbuds bluetooth", ["wireless-earbuds"]),
+        ("dompet", ["leather-card-wallet"]),
+        ("wallet", ["leather-card-wallet"]),
+        ("kulit", ["leather-card-wallet"]),
+        ("lilin", ["scented-soy-candle"]),
+        ("candle", ["scented-soy-candle"]),
+        ("jam dinding", ["minimal-wall-clock"]),
+        ("clock", ["minimal-wall-clock"]),
+        ("yoga mat", ["yoga-mat-pro"]),
+        ("tikar yoga", ["yoga-mat-pro"]),
+        ("matras yoga", ["yoga-mat-pro"]),
     ],
 )
 def test_catalog_search_indonesian_and_english(
@@ -120,28 +181,39 @@ def test_catalog_search_indonesian_and_english(
 
 
 def test_catalog_search_returns_multiple_matching_products(catalog: CatalogStore) -> None:
-    atasan = {product.id for product in catalog.search("atasan")}
-    assert atasan == {"kaos-basic-putih", "linen-shirt-sage"}
-    accessories = {product.id for product in catalog.search("aksesori")}
-    assert accessories == {"tote-canvas-aksen", "topi-baseball-aksen"}
-    baju = {product.id for product in catalog.search("baju")}
-    assert baju == {"kaos-basic-putih", "linen-shirt-sage"}
-    assert len(catalog.search("atasan", limit=1)) == 1
+    apparel = {product.id for product in catalog.search("apparel")}
+    assert apparel == {"classic-cotton-tee", "everyday-hoodie"}
+    drinkware = {product.id for product in catalog.search("drinkware")}
+    assert drinkware == {"ceramic-coffee-mug", "stainless-water-bottle"}
+    assert len(catalog.search("apparel", limit=1)) == 1
+    assert catalog.search("apparel", limit=1)[0].id == "classic-cotton-tee"
+
+
+def test_catalog_search_by_vendor_type_tag_and_sku(catalog: CatalogStore) -> None:
+    assert [product.id for product in catalog.search("tech")] == ["wireless-earbuds"]
+    assert [product.id for product in catalog.search("decor")] == [
+        "minimal-wall-clock",
+        "scented-soy-candle",
+    ]
+    assert [product.id for product in catalog.search("eco")] == ["canvas-tote-bag"]
+    assert [product.id for product in catalog.search("BAG-TOT-01")] == ["canvas-tote-bag"]
 
 
 def test_catalog_search_unknown_and_empty_queries(catalog: CatalogStore) -> None:
     assert catalog.search("sepatu") == []
+    assert catalog.search("kemeja linen") == []
     assert catalog.search("") == []
     assert catalog.search("yang ada") == []
-    assert catalog.search("kaos", limit=1) == [catalog.get_product("kaos-basic-putih")]
+    assert catalog.search("kaos", limit=1) == [catalog.get_product("classic-cotton-tee")]
 
 
-def test_catalog_query_terms_strip_filler_color_and_size(catalog: CatalogStore) -> None:
-    assert catalog.query_terms("berapa harga kaos hitam ukuran M?") == ["kaos"]
-    assert catalog.query_terms("t-shirt putih") == ["kaos"]
+def test_catalog_query_terms_strip_filler_size_and_city(catalog: CatalogStore) -> None:
+    assert catalog.query_terms("berapa harga kaos ukuran M?") == ["kaos"]
+    assert catalog.query_terms("t-shirt") == ["kaos"]
     assert catalog.query_terms("kaos basic") == ["kaos", "basic"]
     assert catalog.query_terms("halo kak") == []
     assert catalog.query_terms("kemeja linen ke Bandung") == ["kemeja", "linen"]
+    assert catalog.query_terms("berapa harga Classic Cotton Tee ukuran L?") == ["classic", "cotton", "tee"]
 
 
 @pytest.mark.parametrize(
@@ -167,6 +239,16 @@ def test_canonical_city_unknown(raw: str) -> None:
     assert canonical_city(raw) is None
 
 
+def test_load_defaults_and_env_shop_domain(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PANDU_SHOP_DOMAIN", raising=False)
+    assert CatalogStore.load().shop_domain == DEFAULT_SHOP_DOMAIN
+    assert DEFAULT_SHOP_DOMAIN == "pandu-demo.myshopify.com"
+
+    monkeypatch.setenv("PANDU_SHOP_DOMAIN", "env-demo.myshopify.com")
+    assert CatalogStore.load().shop_domain == "env-demo.myshopify.com"
+    assert CatalogStore.load(shop_domain="explicit-demo.myshopify.com").shop_domain == "explicit-demo.myshopify.com"
+
+
 def test_session_store_isolated_and_persistent() -> None:
     store = SessionStore()
     fresh = store.get("s1")
@@ -174,14 +256,14 @@ def test_session_store_isolated_and_persistent() -> None:
     assert fresh.last_product_id is None
     store.update(
         "s1",
-        last_product_id="kaos-basic-putih",
-        last_variant_id="100104",
+        last_product_id="classic-cotton-tee",
+        last_variant_id="900003",
         last_city="Jakarta",
         last_qty=2,
         pending_intent="checkout",
     )
     snapshot = store.get("s1")
-    assert snapshot.last_variant_id == "100104"
+    assert snapshot.last_variant_id == "900003"
     assert snapshot.last_city == "Jakarta"
     assert snapshot.last_qty == 2
     assert snapshot.pending_intent == "checkout"
@@ -191,8 +273,8 @@ def test_session_store_isolated_and_persistent() -> None:
 
     other = store.get("s2")
     assert other.last_product_id is None and other.last_city is None
-    store.update("s2", last_variant_id="100102")
-    assert store.get("s1").last_variant_id == "100104"
+    store.update("s2", last_variant_id="900002")
+    assert store.get("s1").last_variant_id == "900003"
     assert store.count() == 2
 
 
@@ -255,8 +337,8 @@ def test_funnel_metrics_counts_and_rates() -> None:
     funnel.record("question_received", "s1")
     funnel.record("question_received", "s1")
     funnel.record("question_received", "s2")
-    funnel.record("product_matched", "s1", product_ids=["kaos-basic-putih"])
-    funnel.record("checkout_link_created", "s1", url="https://aksen-demo.myshopify.com/cart/100104:1")
+    funnel.record("product_matched", "s1", product_ids=["classic-cotton-tee"])
+    funnel.record("checkout_link_created", "s1", url="https://pandu-demo.myshopify.com/cart/900002:1")
     funnel.record("handoff_created", "s2", handoff_id="PND-0001")
 
     metrics = funnel.metrics()

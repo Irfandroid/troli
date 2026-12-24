@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import os
 import re
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
 
 from .models import Catalog, HandoffTicket, Product, SessionState, Variant
+from .shopify_csv import load_products
 
-DEFAULT_CATALOG_PATH = Path(__file__).resolve().parent.parent / "data" / "catalog.json"
+DEFAULT_CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "shopify-dummy-products.csv"
+DEFAULT_SHOP_DOMAIN = "pandu-demo.myshopify.com"
+STORE_NAME = "Demo Store"
 
-FREE_SHIPPING_MIN = 300_000
+FREE_SHIPPING_MIN = 7_500
 
 CITY_ALIASES: dict[str, str] = {
     "jakarta": "Jakarta",
@@ -64,77 +68,41 @@ SUPPORTED_CITIES: list[str] = [
 ]
 
 SHIPPING_COSTS: dict[str, int] = {
-    "jakarta": 12_000,
-    "tangerang": 18_000,
-    "depok": 18_000,
-    "bekasi": 18_000,
-    "bogor": 18_000,
-    "bandung": 22_000,
-    "semarang": 22_000,
-    "yogyakarta": 22_000,
-    "surabaya": 22_000,
-    "malang": 22_000,
-    "medan": 32_000,
-    "makassar": 32_000,
-    "denpasar": 32_000,
-    "palembang": 32_000,
+    "jakarta": 150,
+    "tangerang": 200,
+    "depok": 200,
+    "bekasi": 200,
+    "bogor": 200,
+    "bandung": 250,
+    "semarang": 250,
+    "yogyakarta": 250,
+    "surabaya": 250,
+    "malang": 250,
+    "medan": 350,
+    "makassar": 350,
+    "denpasar": 350,
+    "palembang": 350,
 }
 
 ZONE_ETA_DAYS: dict[str, int] = {
     "jakarta": 2,
-    "tangerang": 3,
-    "depok": 3,
-    "bekasi": 3,
-    "bogor": 3,
+    "tangerang": 2,
+    "depok": 2,
+    "bekasi": 2,
+    "bogor": 2,
     "bandung": 3,
     "semarang": 3,
     "yogyakarta": 3,
     "surabaya": 3,
     "malang": 3,
-    "medan": 4,
-    "makassar": 4,
-    "denpasar": 4,
-    "palembang": 4,
+    "medan": 5,
+    "makassar": 5,
+    "denpasar": 5,
+    "palembang": 5,
 }
 
 SIZE_LETTERS = {"xs", "s", "m", "l", "xl", "xxl", "xxxl"}
 SIZE_WORDS = SIZE_LETTERS | {"ukuran", "size", "sz", "uk"}
-
-COLOR_CANON: dict[str, str] = {
-    "putih": "putih",
-    "white": "putih",
-    "hitam": "hitam",
-    "black": "hitam",
-    "navy": "navy",
-    "khaki": "khaki",
-    "krem": "krem",
-    "cream": "krem",
-    "sage": "sage",
-    "hijau": "hijau",
-    "green": "hijau",
-    "natural": "natural",
-    # colors we do not carry; still parsed so the reply can say they are unavailable
-    "abu": "abu",
-    "grey": "abu",
-    "gray": "abu",
-    "biru": "biru",
-    "blue": "biru",
-    "merah": "merah",
-    "red": "merah",
-    "coklat": "coklat",
-    "cokelat": "coklat",
-    "brown": "coklat",
-    "kuning": "kuning",
-    "yellow": "kuning",
-    "pink": "pink",
-    "ungu": "ungu",
-    "purple": "ungu",
-    "oranye": "oranye",
-    "orange": "oranye",
-    "maroon": "maroon",
-    "tosca": "tosca",
-    "olive": "olive",
-}
 
 STOPWORDS: set[str] = {
     # Indonesian / English function words and filler
@@ -153,9 +121,9 @@ STOPWORDS: set[str] = {
     "cari", "nyari", "mencari", "search", "find", "looking", "for", "recommend", "rekomendasi", "jual", "jualan",
     "sells", "sell", "produk", "product", "barang", "item", "katalog", "catalog", "list", "pilihan", "koleksi",
     "collection",
-    "the", "a", "an", "i", "me", "my", "want", "to", "buy", "purchase", "how", "much", "is", "are", "do", "you",
-    "have", "has", "it", "this", "that", "of", "in", "on", "at", "and", "or", "with", "can", "could", "would",
-    "what", "which", "show", "any",
+    "the", "a", "an", "i", "me", "my", "your", "our", "want", "to", "buy", "purchase", "how", "much", "is", "are",
+    "do", "you", "have", "has", "it", "this", "that", "of", "in", "on", "at", "and", "or", "with", "can", "could",
+    "would", "what", "which", "show", "any",
     "ini", "itu", "nya", "punya", "dengan", "dan", "atau", "si", "sang", "para", "lagi", "udah", "sudah", "belum",
     "masih",
     "info", "informasi", "detail", "deskripsi", "spesifikasi", "tentang", "soal", "mohon", "tanya", "nanya",
@@ -184,34 +152,41 @@ NON_CITY: set[str] = CITY_FILLER | {
     "negeri", "tempat", "toko", "gudang", "lingkungan", "dekat", "kampung", "jalan", "jl",
 }
 
+_COLOR_WORDS: set[str] = {
+    "hitam", "putih", "merah", "biru", "hijau", "kuning", "pink", "ungu", "coklat", "cokelat",
+    "abu", "oranye", "orange", "krem", "cream", "beige", "tosca", "maroon", "burgundy",
+    "black", "white", "red", "blue", "green", "yellow", "brown", "grey", "gray", "navy",
+    "khaki", "sage", "natural", "silver", "gold", "emas", "perak", "teal", "olive", "ivory",
+    "violet", "purple", "magenta", "cyan", "pastel", "neon", "muda", "tua",
+}
+
+_SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
+    ("tee", "tees", "tshirt", "tshirts", "shirt", "shirts", "kaos"),
+    ("hoodie", "hoodies", "jaket"),
+    ("apparel", "clothing", "clothes", "pakaian", "baju", "fashion"),
+    ("mug", "mugs", "cangkir", "gelas"),
+    ("tote", "totes", "bag", "bags", "tas"),
+    ("bottle", "bottles", "botol", "tumbler", "minum"),
+    ("earbud", "earbuds", "earphone", "earphones", "headphone", "headphones"),
+    ("wallet", "wallets", "dompet"),
+    ("candle", "candles", "lilin"),
+    ("clock", "clocks", "jam", "dinding"),
+    ("yoga", "mat", "mats", "matras", "tikar"),
+    ("cotton", "katun"),
+    ("canvas", "kanvas"),
+    ("leather", "kulit"),
+    ("steel", "stainless"),
+)
+
 PRODUCT_ALIASES: dict[str, tuple[str, ...]] = {
-    "tshirt": ("kaos",),
-    "tee": ("kaos",),
-    "tees": ("kaos",),
-    "shirt": ("kemeja",),
-    "blouse": ("kemeja",),
-    "pants": ("celana",),
-    "trousers": ("celana",),
-    "chinos": ("celana", "chino"),
-    "bag": ("tas", "tote"),
-    "hat": ("topi",),
-    "cap": ("topi",),
-    "headwear": ("topi",),
-    "jacket": ("jaket",),
-    "outer": ("outerwear", "jaket"),
-    "accessories": ("aksesori",),
-    "accessory": ("aksesori",),
-    "baju": ("kaos", "kemeja"),
-    "pakaian": ("atasan", "bawahan", "outerwear"),
-    "clothes": ("atasan", "bawahan"),
-    "clothing": ("atasan", "bawahan"),
-    "katun": ("cotton",),
-    "kanvas": ("canvas",),
+    term: tuple(other for other in group if other != term)
+    for group in _SYNONYM_GROUPS
+    for term in group
 }
 
 _PHRASE_FIXES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bt[\s-]?shirts?\b"), "kaos"),
-    (re.compile(r"\btees?\b"), "kaos"),
+    (re.compile(r"\btees\b"), "tee"),
 ]
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -220,6 +195,7 @@ MIN_SEARCH_SCORE = 3.0
 STOPWORDS |= set(CITY_ALIASES)
 STOPWORDS |= {word for alias in CITY_ALIASES for word in alias.split()}
 STOPWORDS |= {city.lower() for city in SUPPORTED_CITIES}
+STOPWORDS |= _COLOR_WORDS
 
 
 def normalize_text(text: str) -> str:
@@ -252,9 +228,17 @@ class CatalogStore:
         self._index = {product.id: self._build_index(product) for product in catalog.products}
 
     @classmethod
-    def load(cls, path: Path | str | None = None) -> CatalogStore:
-        catalog_path = Path(path) if path else DEFAULT_CATALOG_PATH
-        catalog = Catalog.model_validate_json(Path(catalog_path).read_text(encoding="utf-8"))
+    def load(cls, csv_path: Path | str | None = None, shop_domain: str | None = None) -> CatalogStore:
+        path = Path(csv_path) if csv_path else DEFAULT_CSV_PATH
+        products = load_products(path)
+        resolved_domain = shop_domain if shop_domain is not None else os.environ.get("PANDU_SHOP_DOMAIN", "")
+        domain = (resolved_domain or "").strip() or DEFAULT_SHOP_DOMAIN
+        catalog = Catalog(
+            store_name=STORE_NAME,
+            shop_domain=domain,
+            currency="USD",
+            products=products,
+        )
         return cls(catalog)
 
     @property
@@ -275,10 +259,7 @@ class CatalogStore:
         return [
             token
             for token in self._tokens(text)
-            if token not in STOPWORDS
-            and token not in COLOR_CANON
-            and token not in SIZE_WORDS
-            and not token.isdigit()
+            if token not in STOPWORDS and token not in SIZE_WORDS and not token.isdigit()
         ]
 
     def search(self, query: str, limit: int = 3) -> list[Product]:
@@ -314,45 +295,73 @@ class CatalogStore:
         desc = normalize_text(product.description)
         tag_tokens: set[str] = set()
         for tag in product.tags:
-            tag_tokens.add(tag.lower())
-            tag_tokens.update(_TOKEN_RE.findall(normalize_text(tag)))
+            lowered = normalize_text(tag).strip()
+            if lowered:
+                tag_tokens.add(lowered)
+            tag_tokens.update(_TOKEN_RE.findall(lowered))
+        vendor = normalize_text(product.vendor).strip()
+        vendor_tokens = set(_TOKEN_RE.findall(vendor))
+        if vendor:
+            vendor_tokens.add(vendor)
+        product_type = normalize_text(product.product_type).strip()
+        type_tokens = set(_TOKEN_RE.findall(product_type))
+        if product_type:
+            type_tokens.add(product_type)
+        option_tokens: set[str] = set()
+        sku_tokens: set[str] = set()
+        for variant in product.variants:
+            option_value = normalize_text(variant.option_value).strip()
+            if option_value and option_value != "default title":
+                option_tokens.add(option_value)
+                option_tokens.update(_TOKEN_RE.findall(option_value))
+            sku = normalize_text(variant.sku).strip()
+            if sku:
+                sku_tokens.add(sku)
+                sku_tokens.update(_TOKEN_RE.findall(sku))
         return {
+            "id": normalize_text(product.id),
             "title": title,
             "title_tokens": set(_TOKEN_RE.findall(title)),
             "tags": tag_tokens,
+            "vendor_tokens": vendor_tokens,
+            "type_tokens": type_tokens,
+            "option_tokens": option_tokens,
+            "sku_tokens": sku_tokens,
             "desc_tokens": set(_TOKEN_RE.findall(desc)),
-            "variant_colors": {variant.color.lower() for variant in product.variants},
-            "variant_sizes": {variant.size.upper() for variant in product.variants},
         }
 
     def _score(self, product: Product, tokens: list[str], norm_query: str) -> float:
         index = self._index[product.id]
+        id_text = str(index["id"])
         title = str(index["title"])
         title_tokens = index["title_tokens"]
-        tag_tokens = index["tags"]
+        field_tokens = (
+            index["tags"]
+            | index["vendor_tokens"]
+            | index["type_tokens"]
+            | index["option_tokens"]
+            | index["sku_tokens"]
+        )
         desc_tokens = index["desc_tokens"]
-        variant_colors = index["variant_colors"]
 
         score = 0.0
         if title and title in norm_query:
             score += 8.0
-        if product.id.lower() in norm_query:
+        if id_text and id_text in norm_query:
             score += 10.0
         for token in tokens:
             expansions = {token, *PRODUCT_ALIASES.get(token, ())}
             best = 0.0
             for term in expansions:
-                in_tag = term in tag_tokens
                 in_title = term in title_tokens
-                if in_tag or in_title:
-                    best = max(best, 6.0 if in_tag and in_title else 3.0)
+                in_field = term in field_tokens
+                if in_title and in_field:
+                    best = max(best, 6.0)
+                elif in_title or in_field:
+                    best = max(best, 3.0)
                 elif term in desc_tokens:
                     best = max(best, 1.0)
             score += best
-        for token in tokens:
-            color = COLOR_CANON.get(token, token)
-            if color in variant_colors:
-                score += 1.5
         return score
 
 

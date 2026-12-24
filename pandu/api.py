@@ -27,7 +27,7 @@ def create_app(static_dir: Path | str | None = None) -> FastAPI:
     app = FastAPI(
         title="Pandu",
         version="0.1.0",
-        description="Grounded product-answer-to-checkout assistant for the fictional Aksen apparel store.",
+        description="Grounded product-answer-to-checkout assistant for the synthetic Demo Store catalog.",
     )
     app.state.catalog = catalog
     app.state.handoffs = handoffs

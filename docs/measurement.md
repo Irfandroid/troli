@@ -13,7 +13,7 @@ Contract funnel events already required by the API:
 |---|---|---|
 | `question_received` | A user message is accepted by `POST /api/chat` | `session_id`, `trace_id`, `turn_index`, `channel`, `city_present`, `latency_ms`, planner `intent` if known after handling |
 | `product_matched` | A search or product lookup resolves at least one catalog product for the turn | `session_id`, `product_id` (best match), `matched_ids`, `match_count`, `intent` |
-| `checkout_link_created` | `create_checkout_link` succeeds for a variant and quantity | `session_id`, `variant_id`, `qty`, `value_idr`, `city`, `checkout_url`, `trace_id` |
+| `checkout_link_created` | `create_checkout_link` succeeds for a variant and quantity | `session_id`, `variant_id`, `qty`, `value_cents` (USD), `city`, `checkout_url`, `trace_id` |
 | `handoff_created` | `create_handoff` creates a ticket | `session_id`, `reason` category, `handoff_id`, `intent`, `trace_id` |
 
 Recommended extra events for a real deployment (not required for the demo shape):
@@ -139,8 +139,12 @@ cluster by customer identifiers only if the channel supplies them.
 
 The demo checkout link is the contract cart permalink
 `https://{shop_domain}/cart/{variant_id}:{qty}` against a synthetic shop
-domain. It creates no real checkout or order, so attributed paid orders cannot
-be measured in this project.
+domain (`pandu-demo.myshopify.com` by default, overridable with
+`PANDU_SHOP_DOMAIN`). The catalog is a 10-product, 14-variant Shopify dummy CSV
+in USD, and the variant IDs are synthetic numeric strings (`900001`–`900014`)
+assigned by the importer because the CSV has no `Variant ID` column. The link
+creates no real checkout or order, so attributed paid orders cannot be
+measured in this project.
 
 For a real store:
 
@@ -169,14 +173,19 @@ starts the attribution window and whether returning sessions reuse the token.
 
 ## 8. Offline evaluation gate
 
-`eval/golden.jsonl` holds 42 contract-authored cases covering search, price,
-stock/size/color, shipping, checkout, multi-turn context, handoff/out-of-scope,
-and prompt injection, in Indonesian and English. `eval/run_eval.py` replays
-each case in its own session against a fresh `create_app()` via FastAPI
-`TestClient` and checks only the final response: intent, status, expected tool
-presence in `meta.tool_calls`, required reply substrings, checkout link
-presence and variant id, and handoff presence. It writes `eval/report.json`
-and `eval/report.md` with per-metric accuracy and latency p50/p95.
+`eval/golden.jsonl` holds 42 contract-authored cases covering search (6), price
+(5), stock/size (7), shipping (6), checkout (7), multi-turn context (4), handoff
+(5), and prompt injection (2), in Indonesian and English. Cases assert USD facts
+and variant-specific prices against the 10-product, 14-variant CSV catalog.
+`eval/run_eval.py` replays each case in its own session against a fresh
+`create_app()` via FastAPI `TestClient` and checks only the final response:
+intent, status, expected tool presence in `meta.tool_calls`, required reply
+substrings, checkout link presence and variant id, and handoff presence. It
+writes `eval/report.json` and `eval/report.md` with per-metric accuracy and
+latency p50/p95. The current measured report has 42/42 cases passed, all
+required metrics at 100%, and latency p50 3.33 ms / p95 4.46 ms over 46
+in-process `TestClient` `/api/chat` requests. The automated suite has 315 pytest
+tests.
 
 Release gate: `python eval/run_eval.py --check` must pass at the default 100%
 threshold before merge or deploy. `--min` exists for experiments and must not
@@ -198,6 +207,8 @@ this report is in-process TestClient time, not network or WhatsApp latency.
   can fail on paraphrases outside the authored set.
 - No A/B test has been run and no guardrail, conversion, refund, or latency
   number in this repository is a live measurement. All targets are proposals.
+- The catalog is a synthetic Shopify dummy CSV in USD with importer-generated
+  variant IDs; it is not a live Shopify catalog and has no zero-stock fixture.
 - Public checkout links carry variant and quantity only; without the Shopify
   attribution work in section 7, paid-order attribution is not available.
 - Privacy, consent, retention, and abuse handling for production WhatsApp

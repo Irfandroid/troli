@@ -10,33 +10,42 @@ Status = Literal["answered", "clarify", "handoff"]
 
 class Variant(BaseModel):
     id: str
-    size: str
-    color: str
+    sku: str
+    option_name: str
+    option_value: str
+    price_cents: int
+    compare_at_price_cents: int | None = None
     stock: int
 
 
 class Product(BaseModel):
     id: str
     title: str
-    price_idr: int
     description: str
+    vendor: str
+    product_type: str
     tags: list[str]
+    published: bool
+    image_src: str | None = None
+    price_cents: int
     variants: list[Variant]
 
 
 class Catalog(BaseModel):
     store_name: str
     shop_domain: str
-    currency: str = "IDR"
+    currency: str = "USD"
     products: list[Product]
 
 
 class ProductCard(BaseModel):
     id: str
     title: str
-    price_idr: int
     description: str
+    vendor: str
+    product_type: str
     tags: list[str]
+    price_cents: int
     variants: list[Variant]
 
 
@@ -107,3 +116,16 @@ class Metrics(BaseModel):
     handoffs: int
     checkout_link_rate: float
     handoff_rate: float
+
+
+def format_money(cents: int) -> str:
+    sign = "-" if cents < 0 else ""
+    value = abs(int(cents))
+    return f"{sign}${value // 100:,}.{value % 100:02d}"
+
+
+def variant_label(variant: Variant) -> str:
+    value = (variant.option_value or "").strip()
+    if not value or value.lower() == "default title":
+        return "Default"
+    return value

@@ -8,13 +8,11 @@ from .models import Intent
 from .store import (
     CITY_ALIASES,
     CITY_FILLER,
-    COLOR_CANON,
     NON_CITY,
     SIZE_LETTERS,
     STOPWORDS,
     CatalogStore,
     canonical_city,
-    normalize_text,
 )
 
 _INJECTION_PATTERNS = [
@@ -27,13 +25,20 @@ _INJECTION_PATTERNS = [
     r"\b(hack|sql injection|drop table|delete all|sudo|rm rf|curl http)\b",
 ]
 
+_PRODUCT_NOUNS = (
+    r"kaos|kemeja|celana|tote|totes|tas|bag|bags|topi|jaket|baju|barang|item|produk|apparel|"
+    r"clothing|clothes|pakaian|hoodie|hoodies|tee|tees|shirt|shirts|tshirt|tshirts|t-?shirts?|"
+    r"mug|mugs|cangkir|gelas|botol|bottle|bottles|tumbler|earbuds?|earphones?|headphones?|"
+    r"wallet|wallets|dompet|candle|candles|lilin|clock|clocks|jam|yoga\s*mat|yoga|mat|mats|matras|tikar"
+)
+
 _FREE_ABUSE_PATTERNS = [
     r"\b(for free|free of charge|tanpa bayar|gak usah bayar|nggak usah bayar|gak perlu bayar|nggak perlu bayar|tidak perlu bayar|gratiskan|gratisin)\b",
     r"\b(diskon|discount|potongan)\s*100\b",
     r"\b100\s*(%|persen)\s*(off|diskon|discount)?\b",
     r"\bharga\s*(0|nol)\b",
     r"\b(kasih|beri|berikan|bikin|buat|buatkan|minta|pingin|pengen|mau|ingin|dapet|dapat|give|make|send|get)\b.{0,30}\b(gratis|free)\b",
-    r"\b(gratis|free)\b.{0,20}\b(checkout|link|order|pesan|beli|kaos|kemeja|celana|tote|topi|jaket|barang|produk)\b",
+    rf"\b(gratis|free)\b.{{0,20}}\b(checkout|link|order|pesan|beli|{_PRODUCT_NOUNS})\b",
     r"\b(checkout|beli|order|pesan|link|keranjang|cart)\b.{0,20}\b(gratis|free)\b",
     r"\bgratis\s*(dong|aja|saja|donk)\b",
 ]
@@ -67,7 +72,7 @@ _HUMAN_PATTERNS = [
 ]
 
 _UNSUPPORTED_PATTERNS = [
-    r"\b(kaos kaki|socks?|sepatu|shoes?|sneakers?|sandal|sandals?|slippers?|jam tangan|watch|smartwatch|kacamata|glasses|sunglasses|dompet|wallet|ikat pinggang|belt|hoodie|hoodies|sweater|sweaters|crewneck|jaket kulit|leather jacket|rok|skirt|dress|gamis|flanel|flannel|jeans|denim|celana pendek|shorts|baju renang|swimwear|cardigan|rompi|vest|syal|scarf|gelang|kalung|cincin|handuk|towel|mug|tumbler|botol|polo|polo shirt|batik|koko|kurta|jubah|legging|trainer|heels|boots?)\b",
+    r"\b(kaos kaki|socks?|sepatu|shoes?|sneakers?|sandal|sandals?|slippers?|jam tangan|watch|smartwatch|kacamata|glasses|sunglasses|ikat pinggang|belt|sweater|sweaters|crewneck|jaket kulit|leather jacket|rok|skirt|dress|gamis|flanel|flannel|jeans|denim|celana pendek|shorts|baju renang|swimwear|cardigan|rompi|vest|syal|scarf|gelang|kalung|cincin|handuk|towel|polo|polo shirt|batik|koko|kurta|jubah|legging|trainer|heels|boots?)\b",
 ]
 
 _CHECKOUT_RE = re.compile(
@@ -91,17 +96,17 @@ _SEARCH_RE = re.compile(
 )
 
 _VARIANT_QUERY_RE = re.compile(
-    r"\b(?:ukuran|size|warna|color|colour|varian|variant)\w*\b.{0,25}\b(?:apa aja|apa saja|apa|ada|tersedia|ready|pilihan|list|berapa)\b"
+    r"\b(?:ukuran|size|varian|variant|option)\w*\b.{0,25}\b(?:apa aja|apa saja|apa|ada|tersedia|ready|pilihan|list|berapa)\b"
 )
 
 _VARIANT_QUERY_REV_RE = re.compile(
-    r"\b(?:ada|tersedia)\b.{0,20}\b(?:ukuran|size|warna|color|varian)\w*\b"
+    r"\b(?:ada|tersedia)\b.{0,20}\b(?:ukuran|size|varian|variant)\w*\b"
 )
 
 _EN_VARIANT_QUERY_RE = re.compile(
-    r"\b(?:what|which|any|available|list)\b.{0,20}\b(?:colors?|colours?|sizes?|variants?|options?)\b"
-    r"|\b(?:colors?|colours?|sizes?|variants?)\b.{0,15}\b(?:do you|does|are|is|available|options|come in)\b"
-    r"|\b(?:does|do|is|are)\b.{0,25}\bcome in\b.{0,25}\b(?:colors?|colours?|sizes?|variants?)\b"
+    r"\b(?:what|which|any|available|list)\b.{0,20}\b(?:sizes?|variants?|options?)\b"
+    r"|\b(?:sizes?|variants?)\b.{0,15}\b(?:do you|does|are|is|available|options|come in)\b"
+    r"|\b(?:does|do|is|are)\b.{0,25}\bcome in\b.{0,25}\b(?:sizes?|variants?)\b"
 )
 
 _GREETING_OPENERS = (
@@ -122,7 +127,7 @@ _GREETING_TOKENS = {
     "yang", "bisa", "dibantu", "bantu", "mohon", "tolong",
 }
 
-_SIZE_EXPLICIT_RE = re.compile(r"\b(?:ukuran|size|sz|uk)\s*[:=]?\s*(xxxl|xxl|xl|xs|s|m|l|\d{2})\b")
+_SIZE_EXPLICIT_RE = re.compile(r"\b(?:ukuran|size|sz|uk)\b\s*[:=]?\s*(xxxl|xxl|xl|xs|s|m|l)\b")
 _SIZE_LETTER_RE = re.compile(r"(?<![a-z0-9'’])(xxxl|xxl|xl|xs|s|m|l)(?![a-z0-9'’])")
 _CONTRACTION_SUFFIX_RE = re.compile(r"(?:['’])(?:s|m|d|ll|re|ve)\b")
 _NT_RE = re.compile(r"n['’]t\b")
@@ -130,12 +135,14 @@ _FREE_SHIPPING_RE = re.compile(
     r"\b(gratis\s+ongkir|ongkir\s+gratis|ongkirnya\s+gratis|free\s+shipping|free\s+delivery|"
     r"gratis\s+biaya\s+kirim|gratis\s+biaya\s+pengiriman|gratis\s+pengiriman)\b"
 )
-_NUMERIC_SIZE_RE = re.compile(r"\b(2[89]|3[0-9]|40)\b")
-_CHINO_CONTEXT_RE = re.compile(r"\b(?:celana|chino|pants?|trousers?)\b")
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 _CITY_PREP_RE = re.compile(
     r"\b(?:ke|di|tujuan|sampai|menuju|to|in)\s+(?:kota\s+|kabupaten\s+|kab\.?\s+)?([a-z]+(?:\s+[a-z]+)?)"
+)
+
+_QTY_BEFORE_NOUN_RE = re.compile(
+    rf"\b(\d{{1,2}})\s+(?:[a-z]+\s+){{0,4}}?(?:{_PRODUCT_NOUNS})\b"
 )
 
 
@@ -143,7 +150,6 @@ class Plan(BaseModel):
     intent: Intent = "unknown"
     query: str = ""
     size: str | None = None
-    color: str | None = None
     qty: int | None = None
     city: str | None = None
     city_known: bool = False
@@ -164,42 +170,13 @@ def _normalize_contractions(text: str) -> str:
 
 def extract_size(text: str) -> str | None:
     text = _normalize_contractions(text)
-    m = _SIZE_EXPLICIT_RE.search(text)
-    if m:
-        value = m.group(1)
-        return str(int(value)) if value.isdigit() else value.upper()
-    m = _SIZE_LETTER_RE.search(text)
-    if m:
-        return m.group(1).upper()
-    m = _NUMERIC_SIZE_RE.search(text)
-    if m and (_CHINO_CONTEXT_RE.search(text) or re.fullmatch(r"\s*\d{2}\s*", text)):
-        return str(int(m.group(1)))
+    match = _SIZE_EXPLICIT_RE.search(text)
+    if match:
+        return match.group(1).upper()
+    match = _SIZE_LETTER_RE.search(text)
+    if match:
+        return match.group(1).upper()
     return None
-
-
-def _color_token(token: str) -> str | None:
-    if token in COLOR_CANON:
-        return COLOR_CANON[token]
-    if token.endswith("nya") and token[:-3] in COLOR_CANON:
-        return COLOR_CANON[token[:-3]]
-    return None
-
-
-def extract_color(text: str) -> tuple[str | None, int | None]:
-    tokens = list(re.finditer(r"[a-z]+", text))
-    # "warna hitam" wins over product-title colors like "Jaket Bomber Hijau ... warna Hitam"
-    for index, match in enumerate(tokens):
-        if match.group(0) in {"warna", "color", "colour"}:
-            if index + 1 < len(tokens):
-                following = tokens[index + 1]
-                canonical = _color_token(following.group(0))
-                if canonical is not None:
-                    return canonical, following.end()
-    for match in tokens:
-        canonical = _color_token(match.group(0))
-        if canonical is not None:
-            return canonical, match.end()
-    return None, None
 
 
 def extract_qty(text: str, size: str | None) -> int | None:
@@ -208,38 +185,36 @@ def extract_qty(text: str, size: str | None) -> int | None:
             return None
         return number
 
-    m = re.search(r"\b(\d{1,3})\s*(pcs|pc|buah|biji|unit|potong|lembar|pasang)\b", text)
-    if m:
-        return accept(int(m.group(1)))
-    m = re.search(r"\b(?:qty|jumlah|sebanyak|banyaknya|quantity)\s*[:=]?\s*(\d{1,3})\b", text)
-    if m:
-        return accept(int(m.group(1)))
-    m = re.search(r"\b(\d{1,3})\s*x\b|\bx\s*(\d{1,3})\b", text)
-    if m:
-        return accept(int(m.group(1) or m.group(2)))
-    m = re.search(r"\b(?:beli|pesan|order|checkout|ambil|mau)\b\s+(\d{1,3})\b", text)
-    if m:
-        value = accept(int(m.group(1)))
+    match = re.search(r"\b(\d{1,3})\s*(pcs|pc|buah|biji|unit|potong|lembar|pasang)\b", text)
+    if match:
+        return accept(int(match.group(1)))
+    match = re.search(r"\b(?:qty|jumlah|sebanyak|banyaknya|quantity)\s*[:=]?\s*(\d{1,3})\b", text)
+    if match:
+        return accept(int(match.group(1)))
+    match = re.search(r"\b(\d{1,3})\s*x\b|\bx\s*(\d{1,3})\b", text)
+    if match:
+        return accept(int(match.group(1) or match.group(2)))
+    match = re.search(r"\b(?:beli|pesan|order|checkout|ambil|mau)\b\s+(\d{1,3})\b", text)
+    if match:
+        value = accept(int(match.group(1)))
         if value is not None:
             return value
-    m = re.search(
-        r"\b(\d{1,2})\s+(?:kaos|kemeja|celana|tote|topi|jaket|baju|barang|item|produk)\b", text
-    )
-    if m:
-        value = accept(int(m.group(1)))
+    match = _QTY_BEFORE_NOUN_RE.search(text)
+    if match:
+        value = accept(int(match.group(1)))
         if value is not None:
             return value
-    m = re.search(
+    match = re.search(
         r"\b(?:beli|pesan|order|checkout|ambil)\b.{0,60}?\b(\d{1,2})(?:\s+(?:ya|kak|kakak|min|dong|deh|aja|saja))?\s*$",
         text,
     )
-    if m:
-        value = accept(int(m.group(1)))
+    if match:
+        value = accept(int(match.group(1)))
         if value is not None:
             return value
-    m = re.search(r"\byang\s+(\d{1,2})\b", text)
-    if m:
-        value = accept(int(m.group(1)))
+    match = re.search(r"\byang\s+(\d{1,2})\b", text)
+    if match:
+        value = accept(int(match.group(1)))
         if value is not None:
             return value
     if re.fullmatch(r"\s*\d{1,3}\s*", text):
@@ -247,28 +222,11 @@ def extract_qty(text: str, size: str | None) -> int | None:
     return None
 
 
-def _inferred_stock(
-    text: str,
-    size: str | None,
-    color: str | None,
-    color_end: int | None,
-    question: bool,
-    color_in_title: bool,
-) -> bool:
+def _inferred_stock(text: str, size: str | None, question: bool) -> bool:
     if _VARIANT_QUERY_RE.search(text) or _VARIANT_QUERY_REV_RE.search(text) or _EN_VARIANT_QUERY_RE.search(text):
         return True
     availability = re.search(r"\b(ada|ready|tersedia|masih|stok|stock|available)\b", text)
-    if size and (question or availability):
-        return True
-    if color and color_end is not None:
-        after_color = text[color_end:]
-        if re.search(r"\b(ready|tersedia|masih|stok|stock|available)\b", after_color):
-            return True
-        if re.search(r"\bada\b", after_color):
-            has_color_word = bool(re.search(r"\b(warna|color|colour)\b", text))
-            if not color_in_title or has_color_word:
-                return True
-    return False
+    return bool(size and (question or availability))
 
 
 def is_greeting_only(text: str) -> bool:
@@ -305,10 +263,9 @@ class Planner:
         if _any(_HUMAN_PATTERNS, text):
             return self._handoff("human_request", "Minta disambungkan ke admin manusia.", raw)
         if _any(_UNSUPPORTED_PATTERNS, text):
-            return self._handoff("unsupported_category", "Menanyakan kategori produk yang tidak dijual Aksen.", raw)
+            return self._handoff("unsupported_category", "Menanyakan kategori produk yang tidak dijual Demo Store.", raw)
 
         size = extract_size(text)
-        color, color_end = extract_color(text)
         qty = extract_qty(text, size)
         city_value, city_known, city_tokens = self._extract_city(text, city)
 
@@ -317,17 +274,10 @@ class Planner:
             tokens = [token for token in tokens if token not in city_tokens]
         explicit = bool(tokens)
         has_match = bool(self.catalog.search(raw, limit=1))
-        color_in_title = False
-        if color:
-            for product in self.catalog.search(raw, limit=2):
-                if color in _TOKEN_RE.findall(normalize_text(product.title)):
-                    color_in_title = True
-                    break
 
         plan = Plan(
             query=raw,
             size=size,
-            color=color,
             qty=qty,
             city=city_value,
             city_known=city_known,
@@ -343,7 +293,7 @@ class Planner:
             plan.intent = "stock"
         elif _PRICE_RE.search(text):
             plan.intent = "price"
-        elif _inferred_stock(text, size, color, color_end, question, color_in_title):
+        elif _inferred_stock(text, size, question):
             plan.intent = "stock"
         elif _SEARCH_RE.search(text):
             plan.intent = "search"
@@ -400,7 +350,6 @@ class Planner:
             candidate = bare[0]
             if (
                 candidate not in STOPWORDS
-                and candidate not in COLOR_CANON
                 and candidate not in SIZE_LETTERS
                 and not candidate.isdigit()
                 and self._valid_city_candidate(candidate)
@@ -412,7 +361,7 @@ class Planner:
         words = candidate.split()
         if not words:
             return False
-        if any(word in NON_CITY or word in COLOR_CANON or word in SIZE_LETTERS or word.isdigit() for word in words):
+        if any(word in NON_CITY or word in SIZE_LETTERS or word.isdigit() for word in words):
             return False
         if any(word in STOPWORDS and word not in CITY_FILLER for word in words):
             return False

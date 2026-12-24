@@ -23,13 +23,18 @@
   var metricsSeq = 0;
   var sessionId = newSessionId();
 
-  var intFormatter = makeFormatter({ maximumFractionDigits: 0 });
-  var idrFormatter = makeFormatter({ maximumFractionDigits: 0 });
-  var decimalFormatter = makeFormatter({ maximumFractionDigits: 1 });
+  var intFormatter = makeFormatter('id-ID', { maximumFractionDigits: 0 });
+  var decimalFormatter = makeFormatter('id-ID', { maximumFractionDigits: 1 });
+  var usdFormatter = makeFormatter('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 
-  function makeFormatter(options) {
+  function makeFormatter(locale, options) {
     try {
-      return new Intl.NumberFormat('id-ID', options);
+      return new Intl.NumberFormat(locale, options);
     } catch (err) {
       return null;
     }
@@ -87,13 +92,19 @@
     return intFormatter ? intFormatter.format(n) : String(n);
   }
 
-  function formatIdr(value) {
-    var n = numeric(value);
+  function formatUsd(cents) {
+    var n = numeric(cents);
     if (n === null) {
       return null;
     }
-    var digits = idrFormatter ? idrFormatter.format(n) : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return 'Rp' + digits;
+    if (usdFormatter) {
+      return usdFormatter.format(n / 100);
+    }
+    var sign = n < 0 ? '-' : '';
+    var abs = Math.abs(n);
+    var whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var frac = String(Math.round(abs % 100)).padStart(2, '0');
+    return sign + '$' + whole + '.' + frac;
   }
 
   function formatRate(value) {
@@ -155,6 +166,22 @@
     }
   }
 
+  function variantOptionLabel(variant) {
+    if (typeof variant.option_value === 'string') {
+      var value = variant.option_value.trim();
+      if (value === 'Default Title') {
+        return 'Default';
+      }
+      if (value) {
+        return value;
+      }
+    }
+    if (typeof variant.id === 'string' && variant.id.trim()) {
+      return 'varian ' + variant.id.trim();
+    }
+    return 'varian';
+  }
+
   function renderProduct(product) {
     if (!product || typeof product !== 'object') {
       return null;
@@ -171,15 +198,17 @@
       ? product.variants.filter(function (v) { return v && typeof v === 'object'; })
       : [];
 
-    var price = formatIdr(product.price_idr);
-    if (!price) {
+    var startingCents = numeric(product.price_cents);
+    if (startingCents === null) {
       for (var i = 0; i < variants.length; i += 1) {
-        price = formatIdr(variants[i].price_idr);
-        if (price) {
+        startingCents = numeric(variants[i].price_cents);
+        if (startingCents !== null) {
           break;
         }
       }
     }
+
+    var price = formatUsd(startingCents);
 
     var card = el('article', 'product');
     card.append(el('h3', 'product__title', title));
@@ -193,29 +222,34 @@
 
     var list = el('ul', 'variants');
     variants.forEach(function (variant) {
-      var specParts = [];
-      if (typeof variant.size === 'string' && variant.size.trim() && variant.size.trim() !== '-') {
-        specParts.push(variant.size.trim());
-      }
-      if (typeof variant.color === 'string' && variant.color.trim() && variant.color.trim() !== '-') {
-        specParts.push(variant.color.trim());
-      }
-      if (!specParts.length) {
-        specParts.push(typeof variant.id === 'string' && variant.id.trim() ? 'varian ' + variant.id.trim() : 'varian');
-      }
-
       var stock = numeric(variant.stock);
       var out = stock !== null && stock <= 0;
 
       var li = el('li', 'variant' + (out ? ' variant--out' : ''));
-      li.append(el('span', 'variant__spec', specParts.join(' · ')));
+      li.append(el('span', 'variant__spec', variantOptionLabel(variant)));
 
-      var right = stock === null ? 'stok —' : (out ? 'habis' : 'stok ' + formatCount(stock));
-      var variantPrice = formatIdr(variant.price_idr);
-      if (variantPrice && variantPrice !== price) {
-        right += ' · ' + variantPrice;
+      var right = el('span', 'variant__stock');
+      var rightText = stock === null ? 'stok —' : (out ? 'habis' : 'stok ' + formatCount(stock));
+
+      var variantCents = numeric(variant.price_cents);
+      var variantPrice = formatUsd(variantCents);
+      if (variantPrice && variantCents !== startingCents) {
+        rightText += ' · ' + variantPrice;
       }
-      li.append(el('span', 'variant__stock', right));
+      right.append(document.createTextNode(rightText));
+
+      var compareCents = numeric(variant.compare_at_price_cents);
+      if (variantCents !== null && compareCents !== null && compareCents > variantCents) {
+        var comparePrice = formatUsd(compareCents);
+        if (comparePrice) {
+          right.append(document.createTextNode(' · '));
+          var compare = el('span', 'variant__compare', comparePrice);
+          compare.append(el('span', 'visually-hidden', ' harga sebelum diskon'));
+          right.append(compare);
+        }
+      }
+
+      li.append(right);
       list.append(li);
     });
     card.append(list);

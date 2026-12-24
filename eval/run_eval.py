@@ -41,6 +41,8 @@ ALLOWED_EXPECT_KEYS = {
     "checkout",
     "variant_id",
     "handoff",
+    "product_ids",
+    "handoff_category",
 }
 CASE_COUNT_MIN = 36
 CASE_COUNT_MAX = 45
@@ -240,6 +242,54 @@ def run_case(client: TestClient, case: dict[str, Any]) -> dict[str, Any]:
                     f"handoff_id present={has_handoff}, expected {expected_handoff}"
                 )
         record("handoff", problems)
+
+    if "product_ids" in expect:
+        problems = base_problems()
+        if not problems:
+            raw_products = final.get("products") if final else None
+            got_ids = (
+                [str(item.get("id")) for item in raw_products if isinstance(item, dict)]
+                if isinstance(raw_products, list)
+                else []
+            )
+            expected_ids = [str(value) for value in expect["product_ids"]]
+            if got_ids != expected_ids:
+                problems.append(f"product_ids expected {expected_ids!r}, got {got_ids!r}")
+        record("product_ids", problems)
+
+    if "handoff_category" in expect:
+        problems = base_problems()
+        if not problems:
+            try:
+                handoff_resp = client.get("/api/handoffs")
+                tickets = handoff_resp.json() if handoff_resp.status_code == 200 else None
+            except Exception as exc:  # noqa: BLE001
+                tickets = None
+                problems.append(f"handoffs request error: {type(exc).__name__}: {exc}")
+            if not problems:
+                if not isinstance(tickets, list):
+                    problems.append(
+                        f"handoffs response invalid (HTTP {handoff_resp.status_code})"
+                    )
+                else:
+                    session_tickets = [
+                        ticket
+                        for ticket in tickets
+                        if isinstance(ticket, dict) and ticket.get("session_id") == session_id
+                    ]
+                    newest = session_tickets[-1] if session_tickets else None
+                    expected_category = str(expect["handoff_category"])
+                    if newest is None:
+                        problems.append(
+                            f"no handoff ticket for session {session_id!r}, expected category "
+                            f"{expected_category!r}"
+                        )
+                    elif newest.get("category") != expected_category:
+                        problems.append(
+                            f"handoff category expected {expected_category!r}, "
+                            f"got {newest.get('category')!r}"
+                        )
+        record("handoff_category", problems)
 
     passed = all(check["passed"] for check in checks.values())
     reason = None

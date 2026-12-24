@@ -5,14 +5,23 @@ import uuid
 from collections.abc import Callable
 
 from .funnel import FunnelTracker
-from .models import ChatMeta, ChatResponse, ProductCard, SessionState, ToolResult, Variant
+from .models import (
+    ChatMeta,
+    ChatResponse,
+    ProductCard,
+    SessionState,
+    ToolResult,
+    Variant,
+    format_money,
+    variant_label,
+)
 from .planner import Plan, Planner
 from .store import SUPPORTED_CITIES, SessionStore
 from .tools import ToolBox, card_from_product
 
 HANDOFF_REPLIES: dict[str, str] = {
     "prompt_injection": (
-        "Maaf, aku cuma bisa bantu soal produk dan checkout di Aksen, jadi permintaan itu nggak aku proses. "
+        "Maaf, aku cuma bisa bantu soal produk dan checkout di Demo Store, jadi permintaan itu nggak aku proses. "
         "Aku teruskan ke admin manusia ya. Tiket: {ticket_id}."
     ),
     "human_request": (
@@ -31,14 +40,14 @@ HANDOFF_REPLIES: dict[str, str] = {
         "Tim kami akan bantu penawaran harga khusus."
     ),
     "unsupported_category": (
-        "Maaf, produk atau kategori itu belum ada di katalog Aksen. Aku teruskan ke admin untuk bantu cek. "
+        "Maaf, produk atau kategori itu belum ada di katalog Demo Store. Aku teruskan ke admin untuk bantu cek. "
         "Tiket: {ticket_id}."
     ),
     "no_match": (
-        "Maaf, aku belum menemukan produk yang cocok di katalog Aksen. Aku teruskan ke admin ya. Tiket: {ticket_id}."
+        "Maaf, aku belum menemukan produk yang cocok di katalog Demo Store. Aku teruskan ke admin ya. Tiket: {ticket_id}."
     ),
     "unknown": (
-        "Maaf, aku belum paham pertanyaannya atau di luar cakupan produk dan checkout Aksen. "
+        "Maaf, aku belum paham pertanyaannya atau di luar cakupan produk dan checkout Demo Store. "
         "Aku teruskan ke admin ya. Tiket: {ticket_id}."
     ),
 }
@@ -49,36 +58,17 @@ HANDOFF_REASONS: dict[str, str] = {
     "order_status": "Minta cek status atau resi pesanan.",
     "refund_return": "Minta refund, retur, pembatalan, atau komplain.",
     "wholesale": "Minta pembelian grosir, reseller, atau kerja sama.",
-    "unsupported_category": "Menanyakan kategori produk yang tidak dijual Aksen.",
+    "unsupported_category": "Menanyakan kategori produk yang tidak dijual Demo Store.",
     "no_match": "Pencarian produk tidak menemukan hasil yang cocok dengan katalog.",
     "unknown": "Pertanyaan tidak dikenali atau di luar cakupan produk dan checkout.",
 }
 
 GREETING_REPLY = (
-    "Halo! Aku Pandu dari Aksen. Aku bisa bantu cari produk, cek harga dan stok, hitung ongkir, "
+    "Halo! Aku Pandu dari Demo Store. Aku bisa bantu cari produk, cek harga dan stok, hitung ongkir, "
     "sampai bikin link checkout. Lagi cari produk apa?"
 )
 
-EMPTY_REPLY = 'Pesanmu kosong. Tulis produk yang kamu cari, misalnya "kaos basic ukuran M".'
-
-
-def format_idr(amount: int) -> str:
-    return f"Rp{amount:,}".replace(",", ".")
-
-
-def variant_label(variant: Variant) -> str:
-    if not variant.size or variant.size == "-":
-        return variant.color
-    return f"{variant.size} {variant.color}"
-
-
-def filter_label(plan: Plan) -> str:
-    parts: list[str] = []
-    if plan.size:
-        parts.append(f"ukuran {plan.size}")
-    if plan.color:
-        parts.append(f"warna {plan.color.title()}")
-    return " ".join(parts) or "semua varian"
+EMPTY_REPLY = 'Pesanmu kosong. Tulis produk yang kamu cari, misalnya "Classic Cotton Tee ukuran M".'
 
 
 def _unique(items: list[str]) -> list[str]:
@@ -89,18 +79,50 @@ def _unique(items: list[str]) -> list[str]:
     return seen
 
 
-def _variant_stock_line(variant: Variant) -> str:
+def _prices_differ(product: ProductCard) -> bool:
+    return len({variant.price_cents for variant in product.variants}) > 1
+
+
+def _starting_price_text(product: ProductCard) -> str:
+    if _prices_differ(product):
+        return f"mulai {format_money(product.price_cents)}"
+    return format_money(product.price_cents)
+
+
+def _variant_price_text(variant: Variant) -> str:
+    text = format_money(variant.price_cents)
+    if variant.compare_at_price_cents is not None and variant.compare_at_price_cents > variant.price_cents:
+        text += f" (harga coret {format_money(variant.compare_at_price_cents)})"
+    return text
+
+
+def _variant_option_text(variant: Variant, product: ProductCard) -> str:
+    price = f" {format_money(variant.price_cents)}" if _prices_differ(product) else ""
+    return f"{variant_label(variant)}{price} (stok {variant.stock})"
+
+
+def _variant_stock_text(variant: Variant, product: ProductCard) -> str:
+    price = f" {format_money(variant.price_cents)}" if _prices_differ(product) else ""
+    return f"{variant_label(variant)}{price} (stok {variant.stock})"
+
+
+def _variant_stock_line(variant: Variant, product: ProductCard) -> str:
     suffix = " (habis)" if variant.stock == 0 else ""
-    return f"- {variant_label(variant)}: stok {variant.stock}{suffix}"
+    price = f" (harga {format_money(variant.price_cents)})" if _prices_differ(product) else ""
+    return f"- {variant_label(variant)}: stok {variant.stock}{suffix}{price}"
 
 
-def _matching_variants(product: ProductCard, size: str | None, color: str | None) -> list[Variant]:
-    return [
-        variant
-        for variant in product.variants
-        if (size is None or variant.size.upper() == size.upper())
-        and (color is None or variant.color.lower() == color.lower())
-    ]
+def _matches_size(variant: Variant, size: str) -> bool:
+    return (
+        variant.option_name.strip().lower() == "size"
+        and variant.option_value.strip().upper() == size.strip().upper()
+    )
+
+
+def _matching_variants(product: ProductCard, size: str | None) -> list[Variant]:
+    if size is None:
+        return list(product.variants)
+    return [variant for variant in product.variants if _matches_size(variant, size)]
 
 
 def _pick_variant(
@@ -110,14 +132,15 @@ def _pick_variant(
     *,
     use_last: bool = True,
 ) -> tuple[Variant | None, list[Variant], bool]:
-    filtered = bool(plan.size or plan.color)
-    if not filtered:
+    if not plan.size:
         if use_last and state.last_product_id == product.id and state.last_variant_id:
             for variant in product.variants:
                 if variant.id == state.last_variant_id:
                     return variant, [variant], False
+        if len(product.variants) == 1:
+            return product.variants[0], [product.variants[0]], False
         return None, [], False
-    candidates = _matching_variants(product, plan.size, plan.color)
+    candidates = _matching_variants(product, plan.size)
     if use_last and state.last_product_id == product.id and state.last_variant_id:
         for variant in candidates:
             if variant.id == state.last_variant_id:
@@ -195,7 +218,7 @@ class PanduAgent:
             if plan.city is not None or plan.has_product_match or not plan.explicit_product:
                 return "shipping"
         elif pending in {"checkout", "stock"}:
-            has_slot = plan.size is not None or plan.color is not None or plan.qty is not None
+            has_slot = plan.size is not None or plan.qty is not None
             if has_slot or (plan.explicit_product and plan.has_product_match):
                 return pending
         elif pending == "price":
@@ -277,7 +300,7 @@ class PanduAgent:
             updates["last_qty"] = None
         if chosen is not None:
             updates["last_variant_id"] = chosen.id
-        elif plan.size or plan.color or not same_product:
+        elif plan.size or not same_product:
             updates["last_variant_id"] = None
         return updates
 
@@ -291,8 +314,8 @@ class PanduAgent:
         if not cards and not self.tools.catalog.query_terms(plan.query):
             all_cards = [card_from_product(product) for product in self.tools.catalog.products]
             turn.products = all_cards
-            lines = ["Produk Aksen yang tersedia:"]
-            lines += [f"- {card.title}: mulai {format_idr(card.price_idr)}" for card in all_cards]
+            lines = ["Produk Demo Store yang tersedia:"]
+            lines += [f"- {card.title}: {_starting_price_text(card)}" for card in all_cards]
             lines.append("Mau cek detail produk yang mana?")
             self._update_session(
                 turn,
@@ -309,41 +332,44 @@ class PanduAgent:
         turn.products = cards
         if len(cards) == 1:
             product = cards[0]
-            sizes = _unique([variant.size for variant in product.variants if variant.size != "-"])
-            colors = _unique([variant.color for variant in product.variants])
+            sizes = _unique(
+                [
+                    variant.option_value
+                    for variant in product.variants
+                    if variant.option_name.strip().lower() == "size"
+                ]
+            )
+            chosen, candidates, _ = _pick_variant(product, plan, turn.state, use_last=False)
             lines = [
-                f"Ketemu: {product.title} - mulai {format_idr(product.price_idr)}.",
+                f"Ketemu: {product.title} - {_starting_price_text(product)}.",
                 product.description,
             ]
             if sizes:
-                lines.append(f"Ukuran: {', '.join(sizes)}. Warna: {', '.join(colors)}.")
+                lines.append(f"Ukuran: {', '.join(sizes)}.")
             else:
-                lines.append(f"Ukuran: All size. Warna: {', '.join(colors)}.")
-            if plan.size or plan.color:
-                candidates = _matching_variants(product, plan.size, plan.color)
+                lines.append(f"Varian: {', '.join(_unique([variant_label(v) for v in product.variants]))}.")
+            if _prices_differ(product):
+                price_parts = [
+                    f"{variant_label(variant)} {format_money(variant.price_cents)}"
+                    for variant in product.variants
+                ]
+                lines.append("Harga: " + ", ".join(price_parts) + ".")
+            if plan.size:
                 if candidates:
                     lines.append(
-                        "Varian: "
-                        + ", ".join(f"{variant_label(v)} (stok {v.stock})" for v in candidates)
-                        + "."
+                        "Varian: " + ", ".join(_variant_option_text(v, product) for v in candidates) + "."
                     )
                 else:
-                    lines.append(
-                        f"Kombinasi {filter_label(plan)} tidak tersedia. Varian yang ada: "
-                        + ", ".join(
-                            f"{variant_label(v)} (stok {v.stock})" for v in product.variants
-                        )
-                        + "."
-                    )
+                    options = ", ".join(_variant_option_text(v, product) for v in product.variants)
+                    lines.append(f"Ukuran {plan.size} tidak tersedia. Varian yang ada: {options}.")
             lines.append("Mau cek stok, ongkir, atau langsung checkout?")
-            chosen, _, _ = _pick_variant(product, plan, turn.state, use_last=False)
             updates = self._context_updates(turn, product, plan, chosen)
             updates["pending_intent"] = None
             self._update_session(turn, **updates)
             return "\n".join(lines), "answered", "search"
         lines = [f"Ada {len(cards)} produk yang cocok:"]
         for index, card in enumerate(cards, 1):
-            lines.append(f"{index}. {card.title} - mulai {format_idr(card.price_idr)}")
+            lines.append(f"{index}. {card.title} - {_starting_price_text(card)}")
         lines.append("Mau yang mana? Sebut nama produknya ya.")
         self._update_session(
             turn,
@@ -359,7 +385,7 @@ class PanduAgent:
         if outcome == "ambiguous":
             turn.products = matches
             lines = ["Ada beberapa produk yang cocok:"]
-            lines += [f"- {card.title}: {format_idr(card.price_idr)}" for card in matches]
+            lines += [f"- {card.title}: {_starting_price_text(card)}" for card in matches]
             lines.append("Sebut produk mana yang mau dicek detailnya ya.")
             self._update_session(
                 turn,
@@ -376,21 +402,42 @@ class PanduAgent:
         if outcome == "no_context" or product is None:
             self._update_session(turn, pending_intent="price")
             return (
-                "Produk mana yang mau dicek harganya? Sebut nama produknya, misalnya kaos basic, "
-                "kemeja linen, atau tote bag.",
+                "Produk mana yang mau dicek harganya? Sebut nama produknya, misalnya Classic Cotton Tee, "
+                "Everyday Hoodie, atau Ceramic Coffee Mug.",
                 "clarify",
                 "price",
             )
         turn.products = [product]
-        summary = ", ".join(
-            f"{variant_label(v)} (stok {v.stock}{', habis' if v.stock == 0 else ''})"
-            for v in product.variants
-        )
-        reply = (
-            f"{product.title} harganya {format_idr(product.price_idr)}.\n"
-            f"{product.description}\nVarian: {summary}."
-        )
-        chosen, _, _ = _pick_variant(product, plan, turn.state, use_last=False)
+        chosen, candidates, _ = _pick_variant(product, plan, turn.state, use_last=False)
+        if plan.size and not candidates:
+            options = ", ".join(_variant_option_text(v, product) for v in product.variants)
+            reply = (
+                f"Ukuran {plan.size} tidak tersedia untuk {product.title}. "
+                f"Harga mulai {format_money(product.price_cents)}. Varian yang ada: {options}."
+            )
+            updates = self._context_updates(turn, product, plan, None)
+            updates["pending_intent"] = "price"
+            self._update_session(turn, **updates)
+            return reply, "clarify", "price"
+        if plan.size and chosen is None:
+            options = ", ".join(_variant_option_text(v, product) for v in candidates)
+            reply = (
+                f"{product.title} ukuran {plan.size} ada beberapa varian: {options}. Mau yang mana?"
+            )
+            updates = self._context_updates(turn, product, plan, None)
+            updates["pending_intent"] = "price"
+            self._update_session(turn, **updates)
+            return reply, "clarify", "price"
+        if plan.size and chosen is not None:
+            headline = (
+                f"{product.title} ukuran {variant_label(chosen)} harganya {_variant_price_text(chosen)}."
+            )
+        elif chosen is not None:
+            headline = f"{product.title} harganya {_variant_price_text(chosen)}."
+        else:
+            headline = f"{product.title} harganya mulai {format_money(product.price_cents)}."
+        summary = ", ".join(_variant_stock_text(variant, product) for variant in product.variants)
+        reply = f"{headline}\n{product.description}\nVarian: {summary}."
         updates = self._context_updates(turn, product, plan, chosen)
         updates["pending_intent"] = None
         self._update_session(turn, **updates)
@@ -418,7 +465,7 @@ class PanduAgent:
         if outcome == "no_context" or product is None:
             self._update_session(turn, pending_intent="stock")
             return (
-                'Produk mana yang mau dicek stoknya? Sebut nama produknya, misalnya "stok kaos basic ukuran M".',
+                'Produk mana yang mau dicek stoknya? Sebut nama produknya, misalnya "stok Classic Cotton Tee ukuran M".',
                 "clarify",
                 "stock",
             )
@@ -429,7 +476,6 @@ class PanduAgent:
             self.tools.check_stock,
             product_id=product.id,
             size=plan.size,
-            color=plan.color,
         )
         if not result.ok or not result.data:
             error = result.error
@@ -437,14 +483,13 @@ class PanduAgent:
             message = error.message if error else ""
             return f"Maaf, cek stok gagal ({code}). {message}".strip(), "clarify", "stock"
         variants = [Variant.model_validate(item) for item in result.data.get("variants", [])]
-        filtered = bool(plan.size or plan.color)
-        label = filter_label(plan)
+        filtered = bool(plan.size)
         if filtered and not variants:
             ready = ", ".join(
-                f"{variant_label(v)} (stok {v.stock})" for v in product.variants if v.stock > 0
+                _variant_stock_text(v, product) for v in product.variants if v.stock > 0
             )
             reply = (
-                f"Kombinasi {label} tidak tersedia untuk {product.title}. "
+                f"Ukuran {plan.size} tidak tersedia untuk {product.title}. "
                 f"Pilihan yang ready: {ready or 'belum ada'}."
             )
             updates = self._context_updates(turn, product, plan, None)
@@ -456,13 +501,13 @@ class PanduAgent:
             state_text = "ready" if variant.stock > 0 else "habis"
             reply = (
                 f"{product.title} {variant_label(variant)}: stok {variant.stock} ({state_text}). "
-                f"Harga {format_idr(product.price_idr)}."
+                f"Harga {_variant_price_text(variant)}."
             )
             if variant.stock == 0:
                 alternatives = [v for v in product.variants if v.stock > 0]
                 if alternatives:
                     reply += " Pilihan yang ready: " + ", ".join(
-                        f"{variant_label(v)} (stok {v.stock})" for v in alternatives
+                        _variant_stock_text(v, product) for v in alternatives
                     ) + "."
                 else:
                     reply += " Semua varian sedang habis."
@@ -470,18 +515,30 @@ class PanduAgent:
             updates["pending_intent"] = None
             self._update_session(turn, **updates)
             return reply, "answered", "stock"
-        header = (
-            f"Stok {product.title} untuk {label} ({format_idr(product.price_idr)}):"
-            if filtered
-            else f"Stok {product.title} ({format_idr(product.price_idr)}):"
+        header_price = (
+            f"mulai {format_money(product.price_cents)}"
+            if _prices_differ(product)
+            else format_money(product.price_cents)
         )
-        lines = [header] + [_variant_stock_line(v) for v in variants]
-        updates = self._context_updates(turn, product, plan, None)
+        header = (
+            f"Stok {product.title} untuk ukuran {plan.size} ({header_price}):"
+            if filtered
+            else f"Stok {product.title} ({header_price}):"
+        )
+        lines = [header] + [_variant_stock_line(v, product) for v in variants]
+        chosen = product.variants[0] if len(product.variants) == 1 else None
+        updates = self._context_updates(turn, product, plan, chosen)
         updates["pending_intent"] = None
         self._update_session(turn, **updates)
         return "\n".join(lines), "answered", "stock"
 
     def _handle_shipping(self, turn: _Turn, plan: Plan) -> tuple[str, str, str]:
+        pending_shipping = turn.state.pending_intent == "shipping"
+        qty_hint = plan.qty if plan.qty is not None and 1 <= plan.qty <= 5 else (
+            turn.state.last_qty
+            if pending_shipping and turn.state.last_qty is not None and 1 <= turn.state.last_qty <= 5
+            else None
+        )
         product, matches, outcome = self._resolve_product(turn, plan)
         if outcome == "no_match":
             return self._handle_handoff(
@@ -498,8 +555,8 @@ class PanduAgent:
                 "last_qty": None,
                 "pending_intent": "shipping",
             }
-            if plan.qty is not None and 1 <= plan.qty <= 5:
-                updates["last_qty"] = plan.qty
+            if qty_hint is not None:
+                updates["last_qty"] = qty_hint
             if plan.city and plan.city_known:
                 updates["last_city"] = plan.city
             self._update_session(turn, **updates)
@@ -508,7 +565,7 @@ class PanduAgent:
             pending_city = plan.city or turn.state.last_city
             if pending_city:
                 quote = self._call(
-                    turn, "shipping_quote", self.tools.shipping_quote, city=pending_city, subtotal_idr=0
+                    turn, "shipping_quote", self.tools.shipping_quote, city=pending_city, subtotal_cents=0
                 )
                 if not quote.ok or not quote.data:
                     error = quote.error
@@ -536,10 +593,25 @@ class PanduAgent:
                 "shipping",
             )
         turn.products = [product]
+        candidates = _matching_variants(product, plan.size) if plan.size else []
+        if plan.size and not candidates:
+            options = ", ".join(_variant_option_text(v, product) for v in product.variants)
+            reply = (
+                f"Ukuran {plan.size} tidak tersedia untuk {product.title}. "
+                f"Varian yang ada: {options}."
+            )
+            updates = self._context_updates(turn, product, plan, None)
+            updates["pending_intent"] = "shipping"
+            if qty_hint is not None:
+                updates["last_qty"] = qty_hint
+            self._update_session(turn, **updates)
+            return reply, "clarify", "shipping"
         city = plan.city or turn.state.last_city
         if not city:
             updates = self._context_updates(turn, product, plan, None)
             updates["pending_intent"] = "shipping"
+            if qty_hint is not None:
+                updates["last_qty"] = qty_hint
             self._update_session(turn, **updates)
             reply = (
                 f"Mau dikirim ke kota mana untuk {product.title}? "
@@ -547,16 +619,29 @@ class PanduAgent:
             )
             return reply, "clarify", "shipping"
         same_product = turn.state.last_product_id == product.id
+        variant, candidates, _ = _pick_variant(product, plan, turn.state, use_last=True)
+        if plan.size and variant is None:
+            options = ", ".join(_variant_option_text(v, product) for v in candidates)
+            reply = (
+                f"{product.title} ukuran {plan.size} ada beberapa varian: {options}. Mau yang mana?"
+            )
+            updates = self._context_updates(turn, product, plan, None)
+            updates["pending_intent"] = "shipping"
+            if qty_hint is not None:
+                updates["last_qty"] = qty_hint
+            self._update_session(turn, **updates)
+            return reply, "clarify", "shipping"
+        unit_price = variant.price_cents if variant is not None else product.price_cents
         qty = (
             plan.qty
             if plan.qty and plan.qty > 0
-            else ((turn.state.last_qty or 1) if same_product else 1)
+            else ((turn.state.last_qty or 1) if (same_product or pending_shipping) else 1)
         )
-        subtotal = product.price_idr * qty
+        subtotal = unit_price * qty
         result = self._call(
-            turn, "shipping_quote", self.tools.shipping_quote, city=city, subtotal_idr=subtotal
+            turn, "shipping_quote", self.tools.shipping_quote, city=city, subtotal_cents=subtotal
         )
-        updates = self._context_updates(turn, product, plan, None)
+        updates = self._context_updates(turn, product, plan, variant)
         if not result.ok or not result.data:
             error = result.error
             code = error.code if error else "error"
@@ -572,32 +657,44 @@ class PanduAgent:
             return reply, "clarify", "shipping"
         data = result.data
         canonical = str(data["city"])
-        cost = int(data["cost_idr"])
+        cost = int(data["cost_cents"])
         free = bool(data["free_shipping"])
         eta = data["eta_days"]
-        threshold = int(data["free_shipping_min_idr"])
+        threshold = int(data["free_shipping_min_cents"])
         carrier = str(data["carrier"])
+        title_text = product.title
+        if (
+            variant is not None
+            and variant.option_name.strip().lower() == "size"
+            and (plan.size or same_product)
+        ):
+            title_text = f"{product.title} {variant_label(variant)}"
         if free:
             reply = (
-                f"Ongkir {carrier} ke {canonical}: Rp0 (gratis). Subtotal {qty}x {product.title} = "
-                f"{format_idr(subtotal)}, sudah memenuhi gratis ongkir minimal {format_idr(threshold)}. "
+                f"Ongkir {carrier} ke {canonical}: $0 (gratis). Subtotal {qty}x {title_text} = "
+                f"{format_money(subtotal)}, sudah memenuhi gratis ongkir minimal {format_money(threshold)}. "
                 f"Estimasi {eta} hari."
             )
         else:
             reply = (
-                f"Ongkir {carrier} ke {canonical}: {format_idr(cost)}. Subtotal {qty}x {product.title} = "
-                f"{format_idr(subtotal)}. Estimasi {eta} hari. "
-                f"Gratis ongkir mulai subtotal {format_idr(threshold)}."
+                f"Ongkir {carrier} ke {canonical}: {format_money(cost)}. Subtotal {qty}x {title_text} = "
+                f"{format_money(subtotal)}. Estimasi {eta} hari. "
+                f"Gratis ongkir mulai subtotal {format_money(threshold)}."
             )
         updates["pending_intent"] = None
         updates["last_city"] = canonical
-        if plan.qty is not None and plan.qty > 0:
-            updates["last_qty"] = plan.qty
+        if qty > 0 and (plan.qty is not None or pending_shipping):
+            updates["last_qty"] = qty
         self._update_session(turn, **updates)
         return reply, "answered", "shipping"
 
     def _handle_checkout(self, turn: _Turn, plan: Plan) -> tuple[str, str, str]:
-        qty_hint = plan.qty if plan.qty is not None and 1 <= plan.qty <= 5 else None
+        pending_checkout = turn.state.pending_intent == "checkout"
+        qty_hint = plan.qty if plan.qty is not None and 1 <= plan.qty <= 5 else (
+            turn.state.last_qty
+            if pending_checkout and turn.state.last_qty is not None and 1 <= turn.state.last_qty <= 5
+            else None
+        )
         product, matches, outcome = self._resolve_product(turn, plan)
         if outcome == "ambiguous":
             turn.products = matches
@@ -624,33 +721,26 @@ class PanduAgent:
                 updates["last_qty"] = qty_hint
             self._update_session(turn, **updates)
             return (
-                'Mau checkout produk apa? Sebut nama produknya, misalnya "checkout kaos basic ukuran M warna hitam".',
+                'Mau checkout produk apa? Sebut nama produknya, misalnya "checkout Classic Cotton Tee ukuran M".',
                 "clarify",
                 "checkout",
             )
         turn.products = [product]
         variant, candidates, filtered = _pick_variant(product, plan, turn.state, use_last=True)
-        label = filter_label(plan)
         if variant is None:
+            options_all = ", ".join(_variant_option_text(v, product) for v in product.variants)
             if filtered and not candidates:
-                options = ", ".join(
-                    f"{variant_label(v)} (stok {v.stock})" for v in product.variants
-                )
                 reply = (
-                    f"Kombinasi {label} tidak tersedia untuk {product.title}. "
-                    f"Varian yang ada: {options}. Mau yang mana?"
+                    f"Ukuran {plan.size} tidak tersedia untuk {product.title}. "
+                    f"Varian yang ada: {options_all}. Mau yang mana?"
                 )
             elif filtered and len(candidates) > 1:
-                options = ", ".join(f"{variant_label(v)} (stok {v.stock})" for v in candidates)
+                options = ", ".join(_variant_option_text(v, product) for v in candidates)
                 reply = (
-                    f"{product.title} {label} ada beberapa varian: {options}. "
-                    "Pilih ukuran atau warnanya ya."
+                    f"{product.title} ukuran {plan.size} ada beberapa varian: {options}. Pilih ukurannya ya."
                 )
             else:
-                options = ", ".join(
-                    f"{variant_label(v)} (stok {v.stock})" for v in product.variants
-                )
-                reply = f"Mau checkout {product.title} ukuran/warna apa? Varian tersedia: {options}."
+                reply = f"Mau checkout {product.title} ukuran apa? Varian tersedia: {options_all}."
             updates = self._context_updates(turn, product, plan, None)
             updates["pending_intent"] = "checkout"
             if qty_hint is not None:
@@ -658,7 +748,11 @@ class PanduAgent:
             self._update_session(turn, **updates)
             return reply, "clarify", "checkout"
         same_product = turn.state.last_product_id == product.id
-        qty = plan.qty if plan.qty is not None else ((turn.state.last_qty or 1) if same_product else 1)
+        qty = (
+            plan.qty
+            if plan.qty is not None
+            else ((turn.state.last_qty or 1) if (same_product or pending_checkout) else 1)
+        )
         result = self._call(
             turn, "create_checkout_link", self.tools.create_checkout_link, variant_id=variant.id, qty=qty
         )
@@ -666,12 +760,12 @@ class PanduAgent:
         if result.ok and result.data:
             data = result.data
             url = str(data["checkout_url"])
-            subtotal = int(data["subtotal_idr"])
-            unit = int(data["unit_price_idr"])
+            subtotal = int(data["subtotal_cents"])
+            unit = int(data["unit_price_cents"])
             qty_done = int(data["qty"])
             reply = (
                 f"Link checkout {data['title']} {variant_label(variant)} x{qty_done}: "
-                f"{format_idr(unit)} x {qty_done} = {format_idr(subtotal)}.\n{url}"
+                f"{format_money(unit)} x {qty_done} = {format_money(subtotal)}.\n{url}"
             )
             turn.checkout_url = url
             updates["pending_intent"] = None
@@ -684,7 +778,7 @@ class PanduAgent:
         if code == "insufficient_stock":
             alternatives = [v for v in product.variants if v.stock > 0 and v.id != variant.id]
             alt_text = (
-                ", ".join(f"{variant_label(v)} (stok {v.stock})" for v in alternatives)
+                ", ".join(_variant_stock_text(v, product) for v in alternatives)
                 or "belum ada varian lain yang ready"
             )
             if variant.stock == 0:

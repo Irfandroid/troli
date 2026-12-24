@@ -443,6 +443,13 @@ a {
   color: var(--ink-soft);
 }
 
+.variant__compare {
+  color: var(--ink-soft);
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
 .variant--out .variant__spec {
   color: var(--ink-soft);
   text-decoration: line-through;

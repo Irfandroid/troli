@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .models import Product, ProductCard, ToolError, ToolResult
+from .models import Product, ProductCard, ToolError, ToolResult, variant_label
 from .store import (
     FREE_SHIPPING_MIN,
     SHIPPING_COSTS,
@@ -16,9 +16,11 @@ def card_from_product(product: Product) -> ProductCard:
     return ProductCard(
         id=product.id,
         title=product.title,
-        price_idr=product.price_idr,
         description=product.description,
+        vendor=product.vendor,
+        product_type=product.product_type,
         tags=list(product.tags),
+        price_cents=product.price_cents,
         variants=[variant.model_copy(deep=True) for variant in product.variants],
     )
 
@@ -49,24 +51,26 @@ class ToolBox:
             return _fail("product_not_found", f"Produk {product_id} tidak ada di katalog.")
         return _ok({"product": card_from_product(product).model_dump()})
 
-    def check_stock(self, product_id: str, size: str | None = None, color: str | None = None) -> ToolResult:
+    def check_stock(self, product_id: str, size: str | None = None) -> ToolResult:
         product = self.catalog.get_product(product_id)
         if product is None:
             return _fail("product_not_found", f"Produk {product_id} tidak ada di katalog.")
         size_norm = size.strip().upper() if size else None
-        color_norm = color.strip().lower() if color else None
-        matching = [
-            variant
-            for variant in product.variants
-            if (size_norm is None or variant.size.upper() == size_norm)
-            and (color_norm is None or variant.color.lower() == color_norm)
-        ]
+        if size_norm is None:
+            matching = list(product.variants)
+        else:
+            matching = [
+                variant
+                for variant in product.variants
+                if variant.option_name.strip().lower() == "size"
+                and variant.option_value.strip().upper() == size_norm
+            ]
         return _ok(
             {
                 "product_id": product.id,
                 "title": product.title,
-                "price_idr": product.price_idr,
-                "requested": {"size": size_norm, "color": color_norm},
+                "price_cents": product.price_cents,
+                "requested": {"size": size_norm},
                 "variants": [variant.model_dump() for variant in matching],
                 "all_variants": [variant.model_dump() for variant in product.variants],
                 "in_stock_variants": [variant.model_dump() for variant in product.variants if variant.stock > 0],
@@ -74,7 +78,7 @@ class ToolBox:
             }
         )
 
-    def shipping_quote(self, city: str, subtotal_idr: int = 0) -> ToolResult:
+    def shipping_quote(self, city: str, subtotal_cents: int = 0) -> ToolResult:
         raw = (city or "").strip()
         canonical = canonical_city(raw)
         if canonical is None:
@@ -84,16 +88,16 @@ class ToolBox:
             )
         key = canonical.lower()
         base_cost = SHIPPING_COSTS[key]
-        free = subtotal_idr >= FREE_SHIPPING_MIN
+        free = subtotal_cents >= FREE_SHIPPING_MIN
         return _ok(
             {
                 "city": canonical,
                 "carrier": "JNE REG",
-                "cost_idr": 0 if free else base_cost,
-                "base_cost_idr": base_cost,
+                "cost_cents": 0 if free else base_cost,
+                "base_cost_cents": base_cost,
                 "free_shipping": free,
-                "free_shipping_min_idr": FREE_SHIPPING_MIN,
-                "subtotal_idr": subtotal_idr,
+                "free_shipping_min_cents": FREE_SHIPPING_MIN,
+                "subtotal_cents": subtotal_cents,
                 "eta_days": ZONE_ETA_DAYS[key],
             }
         )
@@ -112,7 +116,7 @@ class ToolBox:
             return _fail("variant_not_found", f"Varian {variant_id} tidak ditemukan.")
         product, variant = found
         if variant.stock < qty_int:
-            label = variant.color if variant.size == "-" else f"{variant.size} {variant.color}"
+            label = variant_label(variant)
             return _fail(
                 "insufficient_stock",
                 f"Stok {product.title} {label} tinggal {variant.stock}, tidak cukup untuk {qty_int} pcs.",
@@ -126,10 +130,10 @@ class ToolBox:
                 "qty": qty_int,
                 "product_id": product.id,
                 "title": product.title,
-                "size": variant.size,
-                "color": variant.color,
-                "unit_price_idr": product.price_idr,
-                "subtotal_idr": product.price_idr * qty_int,
+                "option_name": variant.option_name,
+                "option_value": variant.option_value,
+                "unit_price_cents": variant.price_cents,
+                "subtotal_cents": variant.price_cents * qty_int,
                 "shop_domain": domain,
             }
         )
