@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Pandu — demo agen produk Aksen</title>
+  <meta name="description" content="Demo lokal Pandu: agen tanya-jawab produk Aksen yang jawabannya berujung tautan checkout.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#chat-log">Lewati ke percakapan</a>
+  <div class="page">
+    <header class="masthead">
+      <div class="masthead__top">
+        <p class="kicker">Aksen · layanan pelanggan</p>
+        <span class="badge badge--demo">Synthetic demo</span>
+      </div>
+      <h1 class="wordmark">Pandu</h1>
+      <p class="tagline">Pertanyaan produk, jawaban yang berujung checkout.</p>
+    </header>
+
+    <main class="workspace">
+      <section class="chat" aria-labelledby="chat-title">
+        <div class="chat__head">
+          <h2 id="chat-title" class="section-title">Percakapan</h2>
+          <p class="chat__hint">Harga, stok, ongkir, dan tautan checkout diambil dari tool katalog — bukan dikarang model.</p>
+        </div>
+
+        <div class="chat__log" id="chat-log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Riwayat percakapan" tabindex="0">
+          <article class="msg msg--assistant">
+            <div class="msg__row"><span class="msg__who">Pandu</span></div>
+            <div class="msg__body">
+              <p class="msg__text">Halo, saya Pandu dari Aksen. Tanyakan stok, harga, atau ongkir, minta tautan checkout, atau sampaikan hal yang perlu diteruskan ke tim manusia.</p>
+              <p class="msg__meta">Demo sintetis · jawaban dari tool katalog</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="chat__foot">
+          <div class="chips" role="group" aria-label="Contoh pertanyaan cepat">
+            <button class="chip" type="button" data-prompt="Ada kaos basic ukuran M?">Ada kaos basic ukuran M?</button>
+            <button class="chip" type="button" data-prompt="Ongkir Kaos Basic ke Bandung berapa?">Ongkir Kaos Basic ke Bandung berapa?</button>
+            <button class="chip" type="button" data-prompt="Mau checkout kaos basic hitam M">Mau checkout kaos basic hitam M</button>
+            <button class="chip" type="button" data-prompt="Pesanan saya belum sampai">Pesanan saya belum sampai</button>
+          </div>
+
+          <form id="chat-form" class="composer" novalidate>
+            <div class="field field--message">
+              <label for="message-input">Tulis pesan pelanggan</label>
+              <input id="message-input" name="message" type="text" autocomplete="off" enterkeyhint="send" placeholder="Contoh: Ada kaos basic ukuran M?">
+            </div>
+            <div class="field field--city">
+              <label for="city-input">Kota (opsional)</label>
+              <input id="city-input" name="city" type="text" autocomplete="off" placeholder="Bandung">
+            </div>
+            <button id="send-button" class="send" type="submit">Kirim</button>
+          </form>
+          <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Ringkasan demo">
+        <section class="panel" aria-labelledby="metrics-title">
+          <h2 id="metrics-title" class="section-title">Live funnel</h2>
+          <div id="metrics" class="metrics">
+            <p class="metrics__note">Memuat metrik…</p>
+          </div>
+          <p id="metrics-status" class="visually-hidden" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="how-title">
+          <h2 id="how-title" class="section-title">How it works</h2>
+          <ol class="steps">
+            <li>
+              <span class="step-num" aria-hidden="true">01</span>
+              <div>
+                <h3>Tool katalog menjawab</h3>
+                <p>Pencarian produk, stok, dan ongkir dipanggil sebagai tool. Angka tidak dikarang.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">02</span>
+              <div>
+                <h3>Tautan checkout dari varian</h3>
+                <p>Checkout hanya dibuat bila varian dan jumlahnya tersedia di katalog.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">03</span>
+              <div>
+                <h3>Serah ke manusia</h3>
+                <p>Status pesanan, refund, grosir, atau di luar cakupan menjadi tiket handoff.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <p>Demo lokal sintetis. Tidak ada koneksi Shopify atau WhatsApp nyata; katalog dan lalu lintas adalah fixture.</p>
+    </footer>
+  </div>
+</body>
+</html>

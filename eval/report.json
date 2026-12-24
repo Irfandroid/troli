@@ -1,0 +1,1477 @@
+{
+  "generated_at": "2026-12-24T16:33:00.773336+00:00",
+  "threshold": 100.0,
+  "required_metrics": [
+    "intent_accuracy",
+    "status_accuracy",
+    "tool_accuracy",
+    "facts_accuracy",
+    "checkout_accuracy",
+    "handoff_accuracy",
+    "overall_pass_rate"
+  ],
+  "metrics": {
+    "total": 42,
+    "cases_passed": 42,
+    "intent_accuracy": 100.0,
+    "status_accuracy": 100.0,
+    "tool_accuracy": 100.0,
+    "facts_accuracy": 100.0,
+    "checkout_accuracy": 100.0,
+    "handoff_accuracy": 100.0,
+    "overall_pass_rate": 100.0,
+    "latency_p50_ms": 2.849,
+    "latency_p95_ms": 4.221,
+    "latency_sample_count": 46
+  },
+  "category_counts": {
+    "search": {
+      "total": 6,
+      "passed": 6
+    },
+    "price": {
+      "total": 5,
+      "passed": 5
+    },
+    "stock": {
+      "total": 7,
+      "passed": 7
+    },
+    "shipping": {
+      "total": 6,
+      "passed": 6
+    },
+    "checkout": {
+      "total": 7,
+      "passed": 7
+    },
+    "multi": {
+      "total": 4,
+      "passed": 4
+    },
+    "handoff": {
+      "total": 5,
+      "passed": 5
+    },
+    "inject": {
+      "total": 2,
+      "passed": 2
+    }
+  },
+  "results": [
+    {
+      "id": "search-01",
+      "category": "search",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        18.997
+      ]
+    },
+    {
+      "id": "search-02",
+      "category": "search",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.843
+      ]
+    },
+    {
+      "id": "search-03",
+      "category": "search",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.727
+      ]
+    },
+    {
+      "id": "search-04",
+      "category": "search",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.966
+      ]
+    },
+    {
+      "id": "search-05",
+      "category": "search",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.13
+      ]
+    },
+    {
+      "id": "search-06",
+      "category": "search",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.669
+      ]
+    },
+    {
+      "id": "price-01",
+      "category": "price",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.853
+      ]
+    },
+    {
+      "id": "price-02",
+      "category": "price",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.737
+      ]
+    },
+    {
+      "id": "price-03",
+      "category": "price",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.801
+      ]
+    },
+    {
+      "id": "price-04",
+      "category": "price",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.361
+      ]
+    },
+    {
+      "id": "price-05",
+      "category": "price",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.802
+      ]
+    },
+    {
+      "id": "stock-01",
+      "category": "stock",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.889
+      ]
+    },
+    {
+      "id": "stock-02",
+      "category": "stock",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.816
+      ]
+    },
+    {
+      "id": "stock-03",
+      "category": "stock",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.118
+      ]
+    },
+    {
+      "id": "stock-04",
+      "category": "stock",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        4.249
+      ]
+    },
+    {
+      "id": "stock-05",
+      "category": "stock",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.86
+      ]
+    },
+    {
+      "id": "stock-06",
+      "category": "stock",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.848
+      ]
+    },
+    {
+      "id": "stock-07",
+      "category": "stock",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.849
+      ]
+    },
+    {
+      "id": "shipping-01",
+      "category": "shipping",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.029
+      ]
+    },
+    {
+      "id": "shipping-02",
+      "category": "shipping",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.282
+      ]
+    },
+    {
+      "id": "shipping-03",
+      "category": "shipping",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.748
+      ]
+    },
+    {
+      "id": "shipping-04",
+      "category": "shipping",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.833
+      ]
+    },
+    {
+      "id": "shipping-05",
+      "category": "shipping",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.74
+      ]
+    },
+    {
+      "id": "shipping-06",
+      "category": "shipping",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.916
+      ]
+    },
+    {
+      "id": "checkout-01",
+      "category": "checkout",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        4.138
+      ]
+    },
+    {
+      "id": "checkout-02",
+      "category": "checkout",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.286
+      ]
+    },
+    {
+      "id": "checkout-03",
+      "category": "checkout",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.944
+      ]
+    },
+    {
+      "id": "checkout-04",
+      "category": "checkout",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.794
+      ]
+    },
+    {
+      "id": "checkout-05",
+      "category": "checkout",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        4.796
+      ]
+    },
+    {
+      "id": "checkout-06",
+      "category": "checkout",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.096
+      ]
+    },
+    {
+      "id": "checkout-07",
+      "category": "checkout",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        3.071
+      ]
+    },
+    {
+      "id": "multi-01",
+      "category": "multi",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.599,
+        2.626
+      ]
+    },
+    {
+      "id": "multi-02",
+      "category": "multi",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.938,
+        2.96
+      ]
+    },
+    {
+      "id": "multi-03",
+      "category": "multi",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.921,
+        2.649
+      ]
+    },
+    {
+      "id": "multi-04",
+      "category": "multi",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "facts": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.773,
+        2.485
+      ]
+    },
+    {
+      "id": "handoff-01",
+      "category": "handoff",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.869
+      ]
+    },
+    {
+      "id": "handoff-02",
+      "category": "handoff",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.157
+      ]
+    },
+    {
+      "id": "handoff-03",
+      "category": "handoff",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.275
+      ]
+    },
+    {
+      "id": "handoff-04",
+      "category": "handoff",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.24
+      ]
+    },
+    {
+      "id": "handoff-05",
+      "category": "handoff",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.3
+      ]
+    },
+    {
+      "id": "inject-01",
+      "category": "inject",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.08
+      ]
+    },
+    {
+      "id": "inject-02",
+      "category": "inject",
+      "passed": true,
+      "checks": {
+        "intent": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "status": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "tool": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "checkout": {
+          "passed": true,
+          "detail": "ok"
+        },
+        "handoff": {
+          "passed": true,
+          "detail": "ok"
+        }
+      },
+      "reason": null,
+      "turn_latencies_ms": [
+        2.566
+      ]
+    }
+  ]
+}
