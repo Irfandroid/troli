@@ -2,6 +2,8 @@
 
 **Grounded product answers that end in a checkout link, or a human handoff.**
 
+![Troli demo showing a grounded product reply, checkout link, and funnel metrics](docs/screenshot.jpg)
+
 Troli is a narrow WhatsApp-style product-answer-to-checkout agent for a synthetic Shopify catalog, **Demo Store**. The catalog is loaded at runtime from a bundled Shopify dummy-product CSV: 10 products, 14 variants, priced in USD. Shoppers ask about price, stock, sizes, shipping, or checkout. Troli answers from catalog tools, creates a Shopify cart permalink only for an in-stock variant, and hands order status, refunds, wholesale, abuse, and out-of-scope questions to a human.
 
 This is a portfolio proof project, not a production Shopify or WhatsApp integration. The catalog CSV, store, and traffic are synthetic fixtures.
