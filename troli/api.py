@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from .agent import PanduAgent
+from .agent import TroliAgent
 from .funnel import FunnelTracker
 from .models import ChatRequest, ChatResponse, HandoffTicket, HealthResponse, Metrics
 from .store import CatalogStore, HandoffStore, SessionStore
@@ -22,10 +22,10 @@ def create_app(static_dir: Path | str | None = None) -> FastAPI:
     sessions = SessionStore()
     funnel = FunnelTracker()
     tools = ToolBox(catalog, handoffs)
-    agent = PanduAgent(tools, sessions, funnel)
+    agent = TroliAgent(tools, sessions, funnel)
 
     app = FastAPI(
-        title="Pandu",
+        title="Troli",
         version="0.1.0",
         description="Grounded product-answer-to-checkout assistant for the synthetic Demo Store catalog.",
     )
@@ -43,7 +43,7 @@ def create_app(static_dir: Path | str | None = None) -> FastAPI:
             return FileResponse(index_file)
         return JSONResponse(
             {
-                "name": "Pandu",
+                "name": "Troli",
                 "message": "API aktif. UI belum tersedia di folder static.",
                 "health": "/api/health",
                 "chat": "/api/chat",

@@ -1,6 +1,6 @@
 # Product
 
-Pandu is a narrow WhatsApp-style product-answer-to-checkout agent for a synthetic Shopify catalog, **Demo Store**. It answers catalog questions from grounded tools, turns a valid variant request into a Shopify cart permalink, and hands everything outside that path to a human. The catalog is loaded at runtime from `data/shopify-dummy-products.csv`: 10 products, 14 variants, USD pricing.
+Troli is a narrow WhatsApp-style product-answer-to-checkout agent for a synthetic Shopify catalog, **Demo Store**. It answers catalog questions from grounded tools, turns a valid variant request into a Shopify cart permalink, and hands everything outside that path to a human. The catalog is loaded at runtime from `data/shopify-dummy-products.csv`: 10 products, 14 variants, USD pricing.
 
 ## Platform
 
@@ -23,7 +23,7 @@ Close the gap between a product question and a checkout without letting the agen
 
 ## Positioning
 
-Pandu is a bounded selling assistant, not a general customer-service chatbot. Numbers, stock, shipping, and URLs come from validated tools. Deterministic rules choose the intent and slots; the agent has no license to guess. The safest answer to an unsupported question is a human handoff, not a confident paragraph.
+Troli is a bounded selling assistant, not a general customer-service chatbot. Numbers, stock, shipping, and URLs come from validated tools. Deterministic rules choose the intent and slots; the agent has no license to guess. The safest answer to an unsupported question is a human handoff, not a confident paragraph.
 
 ## Operating Context
 
@@ -33,13 +33,13 @@ Single-process local demo. A shopper opens the page, sends a message, and may co
 
 - Source: `data/shopify-dummy-products.csv`, a Shopify dummy product CSV from <https://shopproductscraper.com/pages/shopify-dummy-product-csv>.
 - Size: 10 products, 14 variants across Apparel, Drinkware, Bags, Electronics, Accessories, Home Decor, and Fitness.
-- Importer (`pandu/shopify_csv.py`): validates required columns, groups rows by `Handle`, strips HTML from `Body (HTML)`, parses tags, vendor, `Type`, stock, USD price, and optional compare-at price; raises `ShopifyCSVError` on malformed rows or missing columns.
+- Importer (`troli/shopify_csv.py`): validates required columns, groups rows by `Handle`, strips HTML from `Body (HTML)`, parses tags, vendor, `Type`, stock, USD price, and optional compare-at price; raises `ShopifyCSVError` on malformed rows or missing columns.
 - Currency: USD cents; replies format as `$19.99`. Product `price_cents` is the minimum variant price.
 - Variant pricing: Classic Cotton Tee S/M $19.99, L $21.99; Everyday Hoodie S/M $39.99, L $42.99. Compare-at prices are parsed and shown as "harga coret" when higher.
 - Single-variant products: `Option1 Name = Title`, `Option1 Value = Default Title`; displayed as Default and auto-selected without asking for a size.
 - Multi-variant products (tee, hoodie): `Option1 Name = Size`; checkout requires a size.
 - Variant IDs: the CSV has no `Variant ID` column, so the importer assigns synthetic numeric string IDs `900001`–`900014` in file order. Demo-only; stable only while row order is unchanged.
-- Store name: `Demo Store`. Shop domain default: `pandu-demo.myshopify.com`; override with `PANDU_SHOP_DOMAIN`.
+- Store name: `Demo Store`. Shop domain default: `troli-demo.myshopify.com`; override with `TROLI_SHOP_DOMAIN`.
 
 ## Capabilities and Constraints
 
@@ -74,7 +74,7 @@ Single-process local demo. A shopper opens the page, sends a message, and may co
 ## Evidence on Hand
 
 - `eval/report.md`: 42/42 authored cases passed; 100% on intent, status, tool, facts, checkout, handoff, and overall pass rate.
-- Latency in that report: p50 3.33 ms, p95 4.46 ms over 46 in-process FastAPI `TestClient` `/api/chat` requests.
+- Latency in that report: p50 4.14 ms, p95 5.78 ms over 46 in-process FastAPI `TestClient` `/api/chat` requests.
 - Automated tests: 315 pytest tests pass.
 - Offline gate: `python eval/run_eval.py --check` passes at the 100% threshold.
 - All catalog, store, traffic, and checkout-domain data is synthetic. No live conversion, revenue, refund, or customer metric exists.
@@ -87,5 +87,5 @@ Single-process local demo. A shopper opens the page, sends a message, and may co
 - `GET /api/metrics` reports event ratios per question, not the session-level conversion metric defined in `docs/measurement.md`.
 - Variant IDs `900001`–`900014` are synthetic because the CSV export lacks a `Variant ID` column; they are not real Shopify IDs and depend on CSV row order.
 - The catalog is a synthetic dummy CSV, not a live Shopify store; inventory never changes and there is no zero-stock fixture in the bundled file.
-- The checkout permalink points at `pandu-demo.myshopify.com` (or `PANDU_SHOP_DOMAIN`) and creates no real order. Paid-order attribution has not been implemented or tested against Shopify.
+- The checkout permalink points at `troli-demo.myshopify.com` (or `TROLI_SHOP_DOMAIN`) and creates no real order. Paid-order attribution has not been implemented or tested against Shopify.
 - No A/B test has been run. The measurement plan's thresholds and sample sizes are proposals, not results.

@@ -1,6 +1,6 @@
-# Pandu measurement plan
+# Troli measurement plan
 
-This is a measurement design for the synthetic Pandu demo, not a report of live
+This is a measurement design for the synthetic Troli demo, not a report of live
 results. Nothing here was measured against real WhatsApp or Shopify traffic.
 Numbers labelled "proposed" are starting thresholds to pre-register before a
 pilot, not claims about this build.
@@ -139,8 +139,8 @@ cluster by customer identifiers only if the channel supplies them.
 
 The demo checkout link is the contract cart permalink
 `https://{shop_domain}/cart/{variant_id}:{qty}` against a synthetic shop
-domain (`pandu-demo.myshopify.com` by default, overridable with
-`PANDU_SHOP_DOMAIN`). The catalog is a 10-product, 14-variant Shopify dummy CSV
+domain (`troli-demo.myshopify.com` by default, overridable with
+`TROLI_SHOP_DOMAIN`). The catalog is a 10-product, 14-variant Shopify dummy CSV
 in USD, and the variant IDs are synthetic numeric strings (`900001`–`900014`)
 assigned by the importer because the CSV has no `Variant ID` column. The link
 creates no real checkout or order, so attributed paid orders cannot be
@@ -183,7 +183,7 @@ intent, status, expected tool presence in `meta.tool_calls`, required reply
 substrings, checkout link presence and variant id, and handoff presence. It
 writes `eval/report.json` and `eval/report.md` with per-metric accuracy and
 latency p50/p95. The current measured report has 42/42 cases passed, all
-required metrics at 100%, and latency p50 3.33 ms / p95 4.46 ms over 46
+required metrics at 100%, and latency p50 4.14 ms / p95 5.78 ms over 46
 in-process `TestClient` `/api/chat` requests. The automated suite has 315 pytest
 tests.
 

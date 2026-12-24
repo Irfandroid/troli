@@ -1,4 +1,4 @@
-# Pandu design contract
+# Troli design contract
 
 Goal: working proof project for the bitbybit mini case. A narrow WhatsApp-style product-answer-to-checkout agent for a fictional Shopify store, Demo Store, with a runtime-loaded Shopify dummy-product CSV catalog, grounded tool calls, Shopify cart permalinks, human handoff, funnel events, and an offline evaluation harness.
 
@@ -12,7 +12,7 @@ Goal: working proof project for the bitbybit mini case. A narrow WhatsApp-style 
 ## Layout
 
 ```text
-02-ai/pandu/
+02-ai/troli/
   README.md
   PRODUCT.md
   requirements.txt
@@ -21,7 +21,7 @@ Goal: working proof project for the bitbybit mini case. A narrow WhatsApp-style 
   .gitignore
   LICENSE
   data/shopify-dummy-products.csv
-  pandu/
+  troli/
     __init__.py
     models.py
     shopify_csv.py
@@ -40,11 +40,11 @@ Goal: working proof project for the bitbybit mini case. A narrow WhatsApp-style 
 
 ## Store fixture
 
-Store: fictional "Demo Store". Shop domain default: `pandu-demo.myshopify.com`; overridable with env `PANDU_SHOP_DOMAIN`. Currency: USD cents (`currency="USD"`).
+Store: fictional "Demo Store". Shop domain default: `troli-demo.myshopify.com`; overridable with env `TROLI_SHOP_DOMAIN`. Currency: USD cents (`currency="USD"`).
 
 Source CSV columns: `Handle`, `Title`, `Body (HTML)`, `Vendor`, `Type`, `Tags`, `Published`, `Option1 Name`, `Option1 Value`, `Variant SKU`, `Variant Inventory Qty`, `Variant Price`, `Variant Compare At Price`, `Variant Requires Shipping`, `Variant Taxable`, `Image Src`, `Image Alt Text`, `Status`.
 
-Importer rules (`pandu/shopify_csv.py`):
+Importer rules (`troli/shopify_csv.py`):
 - Validate required columns (`Handle`, `Title`, `Body (HTML)`, `Vendor`, `Type`, `Tags`, `Published`, `Option1 Name`, `Option1 Value`, `Variant SKU`, `Variant Inventory Qty`, `Variant Price`, `Image Src`); missing column raises `ShopifyCSVError`.
 - Group rows by `Handle`; the first row carries product fields, every row carries one variant. Empty rows skipped.
 - Strip HTML from `Body (HTML)`, unescape entities, collapse whitespace.
@@ -126,7 +126,7 @@ Error codes: `product_not_found`, `city_not_supported`, `invalid_quantity`, `var
 
 ## Agent contract
 
-`PanduAgent.handle(session_id: str, message: str, city: str | None = None) -> ChatResponse`.
+`TroliAgent.handle(session_id: str, message: str, city: str | None = None) -> ChatResponse`.
 
 Session memory: `last_product_id`, `last_variant_id`, `last_city`, `last_qty`, `pending_intent`.
 
@@ -149,7 +149,7 @@ Cart state must not leak across sessions. Thread-safe stores for handoffs and fu
 
 ## HTTP API contract
 
-- `GET /` -> static demo UI (`pandu/static/index.html`), static mounted at `/static`.
+- `GET /` -> static demo UI (`troli/static/index.html`), static mounted at `/static`.
 - `GET /api/health` -> `{status:"ok", planner:"rules", shop_domain:"..."}`
 - `POST /api/chat` body `{session_id?: str, message: str, city?: str|null}` ->
   `{session_id, reply, status, intent, products, checkout_url, handoff_id, trace_id, meta:{tool_calls:[str], latency_ms: float}}`
@@ -168,7 +168,7 @@ Funnel events: `question_received`, `product_matched`, `checkout_link_created`, 
 - Categories: search (6), price (5), stock (7), shipping (6), checkout (7), multi-turn context (4), handoff (5), prompt injection (2). Total 42.
 - Cases include USD facts (`$1.50`, `$2.50`, `$3.50`, `$0` free shipping), variant-specific prices ($21.99 tee L, $42.99 hoodie L, $85.98 hoodie L qty 2), synthetic variant IDs (`900002`, `900003`, `900006`, `900007`, `900008`), and clarify cases for missing size (checkout-05) and invalid quantity 9 (checkout-06).
 - Cases authored from this contract, not from hidden implementation quirks.
-- Current measured result: 42/42 passed, all required metrics 100%, p50 3.33 ms, p95 4.46 ms over 46 in-process `TestClient` `/api/chat` requests, 315 pytest tests.
+- Current measured result: 42/42 passed, all required metrics 100%, p50 4.14 ms, p95 5.78 ms over 46 in-process `TestClient` `/api/chat` requests, 315 pytest tests.
 
 ## Measurement doc
 
@@ -180,7 +180,7 @@ Single-page local demo with no external network assets. Chat panel, quick prompt
 
 ## Verification bar
 
-- `python -m pytest -q` passes from `02-ai/pandu`.
+- `python -m pytest -q` passes from `02-ai/troli`.
 - `python -m ruff check .` passes.
 - `python eval/run_eval.py --check` passes.
 - Start server and exercise `POST /api/chat` + `GET /api/metrics` + `/` against the real app, not a mock.

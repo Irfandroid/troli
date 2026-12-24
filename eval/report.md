@@ -1,10 +1,10 @@
-# Pandu offline eval report
+# Troli offline eval report
 
-- Generated: 2026-12-24T23:07:04.644406+00:00
+- Generated: 2026-12-24T23:30:13.149010+00:00
 - Golden cases: 42 (passed 42)
 - Required metric threshold: 100.00%
 - Gate result: PASS
-- Latency: p50 3.33 ms, p95 4.46 ms (46 /api/chat requests, in-process TestClient)
+- Latency: p50 4.14 ms, p95 5.78 ms (46 /api/chat requests, in-process TestClient)
 
 ## Metrics
 
@@ -17,8 +17,8 @@
 | checkout_accuracy | 100.00% | 100.00% |
 | handoff_accuracy | 100.00% | 100.00% |
 | overall_pass_rate | 100.00% | 100.00% |
-| latency_p50_ms | 3.33 | n/a |
-| latency_p95_ms | 4.46 | n/a |
+| latency_p50_ms | 4.14 | n/a |
+| latency_p95_ms | 5.78 | n/a |
 
 ## Categories
 

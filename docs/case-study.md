@@ -1,8 +1,8 @@
-# Pandu case study
+# Troli case study
 
 **Grounded product answers that end in a checkout link, or a human handoff.**
 
-Pandu is a portfolio proof project for an AI Strategy & Solutions Engineer role: a narrow WhatsApp-style product-answer-to-checkout agent for a fictional Shopify store, Demo Store. The catalog comes from a synthetic Shopify dummy-product CSV: 10 products, 14 variants, USD pricing. No live WhatsApp or Shopify integration exists.
+Troli is a portfolio proof project for an AI Strategy & Solutions Engineer role: a narrow WhatsApp-style product-answer-to-checkout agent for a fictional Shopify store, Demo Store. The catalog comes from a synthetic Shopify dummy-product CSV: 10 products, 14 variants, USD pricing. No live WhatsApp or Shopify integration exists.
 
 ## Context and business problem
 
@@ -17,13 +17,13 @@ A general chatbot makes these worse when it invents facts or promises actions it
 
 ## What I built
 
-Pandu is a local FastAPI app with a deterministic rules planner, validated tool layer, session memory, funnel events, a browser demo, and an offline evaluation gate.
+Troli is a local FastAPI app with a deterministic rules planner, validated tool layer, session memory, funnel events, a browser demo, and an offline evaluation gate.
 
-- **CSV importer** (`pandu/shopify_csv.py`): parses the Shopify dummy product CSV into catalog models. It validates required columns, groups rows by `Handle`, strips HTML from `Body (HTML)`, splits tags, reads vendor, `Type`, stock, USD price, and optional compare-at price (parsed with `Decimal` into cents), and assigns synthetic variant IDs `900001`–`900014` in file order because the export has no `Variant ID` column.
-- **Catalog store** (`pandu/store.py`): 10 products, 14 variants, USD cents; product `price_cents` is the minimum variant price. Also owns search scoring, city aliases, the USD shipping table, and in-memory session and handoff stores.
-- **Planner** (`pandu/planner.py`): maps a message to intent and slots. Intents are greeting, search, price, stock, shipping, checkout, handoff, and unknown. No external model or API key is required.
-- **Tools** (`pandu/tools.py`): `search_products`, `get_product`, `check_stock`, `shipping_quote`, `create_checkout_link`, and `create_handoff`. Results and errors are structured Pydantic models.
-- **Agent** (`pandu/agent.py`): resolves product and variant context, calls tools, composes grounded replies, asks for missing slots, and creates handoff tickets for out-of-scope requests. Variant replies show per-variant prices when they differ and compare-at prices as "harga coret".
+- **CSV importer** (`troli/shopify_csv.py`): parses the Shopify dummy product CSV into catalog models. It validates required columns, groups rows by `Handle`, strips HTML from `Body (HTML)`, splits tags, reads vendor, `Type`, stock, USD price, and optional compare-at price (parsed with `Decimal` into cents), and assigns synthetic variant IDs `900001`–`900014` in file order because the export has no `Variant ID` column.
+- **Catalog store** (`troli/store.py`): 10 products, 14 variants, USD cents; product `price_cents` is the minimum variant price. Also owns search scoring, city aliases, the USD shipping table, and in-memory session and handoff stores.
+- **Planner** (`troli/planner.py`): maps a message to intent and slots. Intents are greeting, search, price, stock, shipping, checkout, handoff, and unknown. No external model or API key is required.
+- **Tools** (`troli/tools.py`): `search_products`, `get_product`, `check_stock`, `shipping_quote`, `create_checkout_link`, and `create_handoff`. Results and errors are structured Pydantic models.
+- **Agent** (`troli/agent.py`): resolves product and variant context, calls tools, composes grounded replies, asks for missing slots, and creates handoff tickets for out-of-scope requests. Variant replies show per-variant prices when they differ and compare-at prices as "harga coret".
 - **Checkout gate**: links use the Shopify cart permalink shape `https://{shop_domain}/cart/{variant_id}:{qty}`. A link is created only for an existing variant with quantity 1–5 and enough stock.
 - **Funnel**: records `question_received`, `product_matched`, `checkout_link_created`, and `handoff_created` for `GET /api/metrics`.
 - **Demo UI**: single local page for chat, product cards, USD and compare-at prices, checkout links, handoff IDs, status badges, and live funnel counts.
@@ -67,7 +67,7 @@ From [eval/report.md](../eval/report.md):
 | Authored golden cases | 42/42 passed |
 | Intent, status, tool, facts, checkout, handoff accuracy | 100% each |
 | Overall pass rate | 100% |
-| Latency | p50 3.33 ms, p95 4.46 ms over 46 in-process FastAPI `TestClient` `/api/chat` requests |
+| Latency | p50 4.14 ms, p95 5.78 ms over 46 in-process FastAPI `TestClient` `/api/chat` requests |
 | Automated tests | 315 pytest tests pass |
 | Release gate | `python eval/run_eval.py --check` passes at the 100% threshold |
 
@@ -93,9 +93,9 @@ No A/B test has been run. The thresholds and sample-size guidance in [measuremen
 
 **Prompt:** A Shopify brand gets many WhatsApp product questions but few shoppers complete checkout. What would you build first, and how would you tell if it worked?
 
-Build the narrow answer-to-checkout path first, not a general support chatbot. A working demo can start from a real Shopify product CSV export, normalized at load: grouped by handle, prices and variant prices in cents, compare-at prices parsed, single-variant products handled as Default Title. Limit the assistant to the catalog's 10 products and 14 variants and to the questions that block purchase: price, size availability, stock, shipping cost, and checkout. Put catalog, inventory, shipping, and cart-permalink creation behind tool calls so the agent cannot invent a number or URL. Create a cart permalink only for an in-stock variant and valid quantity. Route order status, refunds, wholesale, complaints, abuse, and anything outside the catalog to a human with a ticket. This is Pandu's exact scope.
+Build the narrow answer-to-checkout path first, not a general support chatbot. A working demo can start from a real Shopify product CSV export, normalized at load: grouped by handle, prices and variant prices in cents, compare-at prices parsed, single-variant products handled as Default Title. Limit the assistant to the catalog's 10 products and 14 variants and to the questions that block purchase: price, size availability, stock, shipping cost, and checkout. Put catalog, inventory, shipping, and cart-permalink creation behind tool calls so the agent cannot invent a number or URL. Create a cart permalink only for an in-stock variant and valid quantity. Route order status, refunds, wholesale, complaints, abuse, and anything outside the catalog to a human with a ticket. This is Troli's exact scope.
 
-Tell whether it worked by measuring **session-level conversation-to-paid-order rate** against a control, not by counting replies. Run a session-randomized A/B of the agent versus the current manual or rules baseline, with a pre-registered attribution window, sample target, and guardrail thresholds. Instrument the funnel from first question to `checkout_link_created` and join attributed Shopify `orders/paid`; a cart link is an intermediate step, not the outcome. Audit guardrails: wrong price/stock/shipping, checkout links for unavailable variants, injection compliance, handoff rate and reason mix, refunds/complaints, and latency. Use an offline golden set as a release gate before the pilot, and add a human sample of live conversations. Pandu demonstrates the build and the offline gate; it has not run the live pilot, so it makes no conversion claim.
+Tell whether it worked by measuring **session-level conversation-to-paid-order rate** against a control, not by counting replies. Run a session-randomized A/B of the agent versus the current manual or rules baseline, with a pre-registered attribution window, sample target, and guardrail thresholds. Instrument the funnel from first question to `checkout_link_created` and join attributed Shopify `orders/paid`; a cart link is an intermediate step, not the outcome. Audit guardrails: wrong price/stock/shipping, checkout links for unavailable variants, injection compliance, handoff rate and reason mix, refunds/complaints, and latency. Use an offline golden set as a release gate before the pilot, and add a human sample of live conversations. Troli demonstrates the build and the offline gate; it has not run the live pilot, so it makes no conversion claim.
 
 ## Limits
 
@@ -104,7 +104,7 @@ Tell whether it worked by measuring **session-level conversation-to-paid-order r
 - The deterministic rules planner has no language-model fallback. It can miss paraphrases outside the authored patterns and vocabulary.
 - Sessions, handoffs, and funnel events are in-memory and reset on restart. There is no auth, database, consent flow, or retention policy.
 - The 42-case golden set is small and self-authored. It covers the main intents and guardrails but is not a representative sample of real shoppers.
-- Checkout links use `pandu-demo.myshopify.com` (overridable via `PANDU_SHOP_DOMAIN`) and never create a real order. Paid-order attribution is unimplemented.
+- Checkout links use `troli-demo.myshopify.com` (overridable via `TROLI_SHOP_DOMAIN`) and never create a real order. Paid-order attribution is unimplemented.
 - No real conversion, revenue, refund, A/B, or network latency measurement exists. The measurement document describes proposed instrumentation and thresholds, not observed results.
 - Production privacy, consent, abuse handling, and Shopify attribution behavior must be designed and tested before any live pilot.
 

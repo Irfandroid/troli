@@ -1,8 +1,8 @@
-# Pandu
+# Troli
 
 **Grounded product answers that end in a checkout link, or a human handoff.**
 
-Pandu is a narrow WhatsApp-style product-answer-to-checkout agent for a synthetic Shopify catalog, **Demo Store**. The catalog is loaded at runtime from a bundled Shopify dummy-product CSV: 10 products, 14 variants, priced in USD. Shoppers ask about price, stock, sizes, shipping, or checkout. Pandu answers from catalog tools, creates a Shopify cart permalink only for an in-stock variant, and hands order status, refunds, wholesale, abuse, and out-of-scope questions to a human.
+Troli is a narrow WhatsApp-style product-answer-to-checkout agent for a synthetic Shopify catalog, **Demo Store**. The catalog is loaded at runtime from a bundled Shopify dummy-product CSV: 10 products, 14 variants, priced in USD. Shoppers ask about price, stock, sizes, shipping, or checkout. Troli answers from catalog tools, creates a Shopify cart permalink only for an in-stock variant, and hands order status, refunds, wholesale, abuse, and out-of-scope questions to a human.
 
 This is a portfolio proof project, not a production Shopify or WhatsApp integration. The catalog CSV, store, and traffic are synthetic fixtures.
 
@@ -10,7 +10,7 @@ This is a portfolio proof project, not a production Shopify or WhatsApp integrat
 
 A Shopify brand can answer a WhatsApp product question quickly and still lose the sale. The shopper then has to find the right variant, confirm stock and shipping, and reach a checkout link. A general chatbot makes that worse when it invents a price, claims an out-of-stock size is available, or sends a checkout link that fails.
 
-Pandu takes the narrow path: every number and URL comes from a tool, checkout links are gated by stock and quantity, and anything outside catalog selling goes to a person with a ticket.
+Troli takes the narrow path: every number and URL comes from a tool, checkout links are gated by stock and quantity, and anything outside catalog selling goes to a person with a ticket.
 
 ## What it does
 
@@ -33,7 +33,7 @@ Pandu takes the narrow path: every number and URL comes from a tool, checkout li
 - **Contents:** 10 products and 14 variants across Apparel, Drinkware, Bags, Electronics, Accessories, Home Decor, and Fitness vendors/types.
 - **Currency:** USD cents in the models. Replies format as `$19.99`, `$42.99`, `$75.00`.
 - **Store name:** `Demo Store`.
-- **Shop domain:** default `pandu-demo.myshopify.com`; override with the `PANDU_SHOP_DOMAIN` environment variable.
+- **Shop domain:** default `troli-demo.myshopify.com`; override with the `TROLI_SHOP_DOMAIN` environment variable.
 - **Variant IDs:** the CSV export has no `Variant ID` column, so the importer assigns synthetic numeric string IDs in file order: `900001` through `900014`. They are demo-only and stay stable only while CSV row order is unchanged.
 - **Grouping:** rows sharing a `Handle` form one product; the first row carries product-level fields and every row carries one variant. `Product.price_cents` is the minimum variant price.
 
@@ -56,14 +56,14 @@ Free shipping applies when the subtotal is at least **$75.00** (`7500` cents). U
 data/shopify-dummy-products.csv
         |
         v
-Shopify CSV importer (pandu/shopify_csv.py)
+Shopify CSV importer (troli/shopify_csv.py)
   validate required columns, group rows by Handle,
   strip HTML body, parse tags/vendor/type/stock,
   parse USD price and compare-at cents,
   assign synthetic variant IDs 900001..900014
         |
         v
-CatalogStore (pandu/store.py)
+CatalogStore (troli/store.py)
   10 products, 14 variants, USD catalog,
   search index, city aliases, shipping table
         |
@@ -71,15 +71,15 @@ CatalogStore (pandu/store.py)
 POST /api/chat { session_id?, message, city? }
         |
         v
-Rules planner (pandu/planner.py)
+Rules planner (troli/planner.py)
   deterministic intent + slots: size, qty, city, handoff category
         |
         v
-PanduAgent (pandu/agent.py)
+TroliAgent (troli/agent.py)
   per-session memory: product, variant, city, qty
         |
         v
-ToolBox (pandu/tools.py)
+ToolBox (troli/tools.py)
   validated tool results, never invented facts
   search_products | get_product | check_stock
   shipping_quote | create_checkout_link | create_handoff
@@ -102,11 +102,11 @@ eval/golden.jsonl -> eval/run_eval.py --check -> eval/report.md
 From the repository root, with Python 3.12:
 
 ```powershell
-cd 02-ai/pandu
+cd 02-ai/troli
 pip install -r requirements.txt
 python -m pytest -q
 python eval/run_eval.py --check
-python -m uvicorn pandu.api:app --port 8020
+python -m uvicorn troli.api:app --port 8020
 ```
 
 Open <http://127.0.0.1:8020>. No external API key is needed; the default planner is deterministic rules.
@@ -119,10 +119,10 @@ These are the prompts wired into the local UI. On a fresh app:
 |---|---|
 | `Ada Classic Cotton Tee ukuran M?` | Answers stock 100 (ready) for size M at $19.99 with compare-at $29.99 ("harga coret"); calls `search_products`, `get_product`, `check_stock`; `intent=stock`, `status=answered`. |
 | `Ongkir Classic Cotton Tee ke Bandung berapa?` | Quotes JNE REG to Bandung at $2.50, 3-day estimate, subtotal $19.99, free shipping from $75.00; calls `search_products`, `get_product`, `shipping_quote`. |
-| `Mau checkout Everyday Hoodie ukuran L` | Creates `https://pandu-demo.myshopify.com/cart/900006:1` for $42.99 x 1; calls `search_products`, `get_product`, `create_checkout_link`. |
+| `Mau checkout Everyday Hoodie ukuran L` | Creates `https://troli-demo.myshopify.com/cart/900006:1` for $42.99 x 1; calls `search_products`, `get_product`, `create_checkout_link`. |
 | `Pesanan saya belum sampai` | Creates a handoff ticket (for example `PND-0001` in a fresh process); `status=handoff`, `intent=handoff`. |
 
-The checkout domain is the synthetic store `pandu-demo.myshopify.com`; the link is a demo cart permalink, not a live checkout. Variant IDs come from the CSV importer: `900006` is Everyday Hoodie size L.
+The checkout domain is the synthetic store `troli-demo.myshopify.com`; the link is a demo cart permalink, not a live checkout. Variant IDs come from the CSV importer: `900006` is Everyday Hoodie size L.
 
 ## API
 
@@ -168,7 +168,7 @@ Each item in `products` is a `ProductCard`:
 Measured in [eval/report.md](eval/report.md) on the authored 42-case golden set:
 
 - 42/42 cases passed; all required metrics at 100%: intent, status, tool, facts, checkout, handoff, and overall pass rate.
-- Latency: p50 3.33 ms, p95 4.46 ms over 46 in-process FastAPI `TestClient` `/api/chat` requests.
+- Latency: p50 4.14 ms, p95 5.78 ms over 46 in-process FastAPI `TestClient` `/api/chat` requests.
 - Test suite: 315 pytest tests pass.
 - Offline gate: `python eval/run_eval.py --check` passes at the default 100% threshold.
 
@@ -177,7 +177,7 @@ The eval set is small and authored by the same authors as the implementation. A 
 ## Layout
 
 ```text
-02-ai/pandu/
+02-ai/troli/
   README.md
   PRODUCT.md
   requirements.txt
@@ -187,7 +187,7 @@ The eval set is small and authored by the same authors as the implementation. A 
   LICENSE
   data/
     shopify-dummy-products.csv   Shopify dummy product CSV, 10 products / 14 variants, USD
-  pandu/
+  troli/
     __init__.py
     models.py                    Pydantic request/response, catalog, and tool contracts
     shopify_csv.py               CSV importer and normalizer, synthetic variant IDs

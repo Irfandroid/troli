@@ -64,7 +64,7 @@ HANDOFF_REASONS: dict[str, str] = {
 }
 
 GREETING_REPLY = (
-    "Halo! Aku Pandu dari Demo Store. Aku bisa bantu cari produk, cek harga dan stok, hitung ongkir, "
+    "Halo! Aku Troli dari Demo Store. Aku bisa bantu cari produk, cek harga dan stok, hitung ongkir, "
     "sampai bikin link checkout. Lagi cari produk apa?"
 )
 
@@ -161,7 +161,7 @@ class _Turn:
         self.handoff_id: str | None = None
 
 
-class PanduAgent:
+class TroliAgent:
     def __init__(
         self,
         tools: ToolBox,

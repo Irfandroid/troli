@@ -4,8 +4,8 @@ import threading
 
 import pytest
 
-from pandu.funnel import FunnelTracker
-from pandu.store import (
+from troli.funnel import FunnelTracker
+from troli.store import (
     DEFAULT_CSV_PATH,
     DEFAULT_SHOP_DOMAIN,
     CatalogStore,
@@ -22,7 +22,7 @@ def catalog() -> CatalogStore:
 
 def test_catalog_fixture_matches_contract(catalog: CatalogStore) -> None:
     assert catalog.catalog.store_name == "Demo Store"
-    assert catalog.shop_domain == "pandu-demo.myshopify.com"
+    assert catalog.shop_domain == "troli-demo.myshopify.com"
     assert catalog.catalog.currency == "USD"
     assert len(catalog.products) == 10
     assert DEFAULT_CSV_PATH.name == "shopify-dummy-products.csv"
@@ -240,11 +240,11 @@ def test_canonical_city_unknown(raw: str) -> None:
 
 
 def test_load_defaults_and_env_shop_domain(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("PANDU_SHOP_DOMAIN", raising=False)
+    monkeypatch.delenv("TROLI_SHOP_DOMAIN", raising=False)
     assert CatalogStore.load().shop_domain == DEFAULT_SHOP_DOMAIN
-    assert DEFAULT_SHOP_DOMAIN == "pandu-demo.myshopify.com"
+    assert DEFAULT_SHOP_DOMAIN == "troli-demo.myshopify.com"
 
-    monkeypatch.setenv("PANDU_SHOP_DOMAIN", "env-demo.myshopify.com")
+    monkeypatch.setenv("TROLI_SHOP_DOMAIN", "env-demo.myshopify.com")
     assert CatalogStore.load().shop_domain == "env-demo.myshopify.com"
     assert CatalogStore.load(shop_domain="explicit-demo.myshopify.com").shop_domain == "explicit-demo.myshopify.com"
 
@@ -338,7 +338,7 @@ def test_funnel_metrics_counts_and_rates() -> None:
     funnel.record("question_received", "s1")
     funnel.record("question_received", "s2")
     funnel.record("product_matched", "s1", product_ids=["classic-cotton-tee"])
-    funnel.record("checkout_link_created", "s1", url="https://pandu-demo.myshopify.com/cart/900002:1")
+    funnel.record("checkout_link_created", "s1", url="https://troli-demo.myshopify.com/cart/900002:1")
     funnel.record("handoff_created", "s2", handoff_id="PND-0001")
 
     metrics = funnel.metrics()

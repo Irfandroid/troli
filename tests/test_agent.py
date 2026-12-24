@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from pandu.agent import HANDOFF_REASONS, PanduAgent, _Turn, format_money
-from pandu.funnel import FunnelTracker
-from pandu.store import CatalogStore, HandoffStore, SessionStore
-from pandu.tools import ToolBox
+from troli.agent import HANDOFF_REASONS, TroliAgent, _Turn, format_money
+from troli.funnel import FunnelTracker
+from troli.store import CatalogStore, HandoffStore, SessionStore
+from troli.tools import ToolBox
 
 CSV_HEADER = (
     "Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,"
@@ -33,7 +33,7 @@ def _build_env(csv_path: Path | None = None) -> SimpleNamespace:
     sessions = SessionStore()
     funnel = FunnelTracker()
     tools = ToolBox(catalog, handoffs)
-    agent = PanduAgent(tools, sessions, funnel)
+    agent = TroliAgent(tools, sessions, funnel)
     return SimpleNamespace(
         agent=agent,
         catalog=catalog,
@@ -51,7 +51,7 @@ def env() -> SimpleNamespace:
 
 @pytest.fixture()
 def temp_dir() -> Iterator[Path]:
-    path = Path(tempfile.mkdtemp(prefix="pandu-test-"))
+    path = Path(tempfile.mkdtemp(prefix="troli-test-"))
     try:
         yield path
     finally:
@@ -468,7 +468,7 @@ def test_checkout_exact_variant_creates_link(env: SimpleNamespace) -> None:
     response = say(env, "checkout Classic Cotton Tee ukuran M")
     assert response.intent == "checkout"
     assert response.status == "answered"
-    assert response.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:1"
+    assert response.checkout_url == "https://troli-demo.myshopify.com/cart/900002:1"
     assert response.checkout_url in response.reply
     assert "$19.99" in response.reply
     assert response.handoff_id is None
@@ -479,7 +479,7 @@ def test_checkout_exact_variant_creates_link(env: SimpleNamespace) -> None:
 
     size_l = say(env, "checkout kaos ukuran L", session="size-l")
     assert size_l.status == "answered"
-    assert size_l.checkout_url == "https://pandu-demo.myshopify.com/cart/900003:1"
+    assert size_l.checkout_url == "https://troli-demo.myshopify.com/cart/900003:1"
     assert "$21.99" in size_l.reply
 
 
@@ -502,7 +502,7 @@ def test_checkout_single_variant_title_products_without_size(
     response = say(env, message, session=f"title-{variant_id}")
     assert response.intent == "checkout"
     assert response.status == "answered"
-    assert response.checkout_url == f"https://pandu-demo.myshopify.com/cart/{variant_id}:1"
+    assert response.checkout_url == f"https://troli-demo.myshopify.com/cart/{variant_id}:1"
     assert "Default" in response.reply
     assert "None" not in response.reply
     assert price_text in response.reply
@@ -521,7 +521,7 @@ def test_checkout_missing_size_then_size_follow_up(env: SimpleNamespace) -> None
     second = say(env, "L")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900003:1"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900003:1"
     assert "$21.99" in second.reply
 
 
@@ -533,14 +533,14 @@ def test_checkout_qty_and_size_follow_up(env: SimpleNamespace) -> None:
     second = say(env, "M")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:2"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900002:2"
     assert "$39.98" in second.reply
     assert env.sessions.get("s1").last_qty == 2
 
     tote = say(env, "checkout Canvas Tote Bag 2", session="tote-qty")
     assert tote.intent == "checkout"
     assert tote.status == "answered"
-    assert tote.checkout_url == "https://pandu-demo.myshopify.com/cart/900008:2"
+    assert tote.checkout_url == "https://troli-demo.myshopify.com/cart/900008:2"
     assert "$28.00" in tote.reply
 
 
@@ -551,12 +551,12 @@ def test_checkout_uses_last_variant_from_stock_turn(env: SimpleNamespace) -> Non
     second = say(env, "checkout", session="mug-ctx")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900007:1"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900007:1"
     assert "$12.50" in second.reply
 
     say(env, "stok Classic Cotton Tee ukuran L", session="tee-ctx")
     tee_checkout = say(env, "checkout", session="tee-ctx")
-    assert tee_checkout.checkout_url == "https://pandu-demo.myshopify.com/cart/900003:1"
+    assert tee_checkout.checkout_url == "https://troli-demo.myshopify.com/cart/900003:1"
     assert "$21.99" in tee_checkout.reply
 
 
@@ -567,7 +567,7 @@ def test_checkout_uses_variant_from_search_context(env: SimpleNamespace) -> None
     second = say(env, "checkout")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:1"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900002:1"
 
 
 def test_checkout_out_of_stock_never_creates_link(limited_env: SimpleNamespace) -> None:
@@ -591,7 +591,7 @@ def test_checkout_insufficient_stock_for_requested_qty(limited_env: SimpleNamesp
 
     ok = say(limited_env, "checkout Limited Tee ukuran L 5", session="ok-stock")
     assert ok.status == "answered"
-    assert ok.checkout_url == "https://pandu-demo.myshopify.com/cart/900003:5"
+    assert ok.checkout_url == "https://troli-demo.myshopify.com/cart/900003:5"
     assert "$60.00" in ok.reply
 
 
@@ -624,7 +624,7 @@ def test_checkout_without_any_context_clarifies_product(env: SimpleNamespace) ->
     second = say(env, "checkout Classic Cotton Tee M")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:1"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900002:1"
 
 
 def test_checkout_ambiguous_product_then_concrete_answer(env: SimpleNamespace) -> None:
@@ -637,7 +637,7 @@ def test_checkout_ambiguous_product_then_concrete_answer(env: SimpleNamespace) -
     second = say(env, "Classic Cotton Tee M")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:1"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900002:1"
 
 
 def test_checkout_unavailable_size_clarifies(env: SimpleNamespace) -> None:
@@ -901,7 +901,7 @@ def test_checkout_links_and_prices_come_from_catalog(
 ) -> None:
     response = say(env, message, session=f"cat-{variant_id}")
     assert response.status == "answered"
-    assert response.checkout_url == f"https://pandu-demo.myshopify.com/cart/{variant_id}:1"
+    assert response.checkout_url == f"https://troli-demo.myshopify.com/cart/{variant_id}:1"
     assert format_money(price) in response.reply
     assert response.checkout_url in response.reply
     assert "create_checkout_link" in response.meta.tool_calls
@@ -926,7 +926,7 @@ def test_im_contraction_checkout_uses_explicit_size_l(env: SimpleNamespace) -> N
     response = say(env, "I'm ready to checkout Everyday Hoodie in L", session="im")
     assert response.intent == "checkout"
     assert response.status == "answered"
-    assert response.checkout_url == "https://pandu-demo.myshopify.com/cart/900006:1"
+    assert response.checkout_url == "https://troli-demo.myshopify.com/cart/900006:1"
     assert "$42.99" in response.reply
 
 
@@ -953,7 +953,7 @@ def test_last_qty_does_not_leak_across_products_checkout(env: SimpleNamespace) -
     second = say(env, "checkout Everyday Hoodie ukuran M", session="qty-checkout")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900005:1"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900005:1"
     assert "$39.99" in second.reply
     assert env.sessions.get("qty-checkout").last_qty == 1
 
@@ -1197,7 +1197,7 @@ def test_checkout_with_color_token_resolves_product_and_size(env: SimpleNamespac
     assert response.intent == "checkout"
     assert response.status == "answered"
     assert response.handoff_id is None
-    assert response.checkout_url == "https://pandu-demo.myshopify.com/cart/900005:1"
+    assert response.checkout_url == "https://troli-demo.myshopify.com/cart/900005:1"
 
 
 def test_color_follow_up_resolves_size_after_checkout_clarify(env: SimpleNamespace) -> None:
@@ -1208,7 +1208,7 @@ def test_color_follow_up_resolves_size_after_checkout_clarify(env: SimpleNamespa
     assert second.intent == "checkout"
     assert second.status == "answered"
     assert second.handoff_id is None
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:1"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900002:1"
     assert env.sessions.get("color-2").last_variant_id == "900002"
 
 
@@ -1251,7 +1251,7 @@ def test_ambiguous_checkout_qty_carries_to_follow_up(env: SimpleNamespace) -> No
     second = say(env, "Classic Cotton Tee M", session="amb-qty")
     assert second.intent == "checkout"
     assert second.status == "answered"
-    assert second.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:2"
+    assert second.checkout_url == "https://troli-demo.myshopify.com/cart/900002:2"
     assert "$39.98" in second.reply
     assert env.sessions.get("amb-qty").last_qty == 2
 
@@ -1265,7 +1265,7 @@ def test_ambiguous_checkout_qty_carries_through_size_clarify(env: SimpleNamespac
     assert env.sessions.get("amb-qty-size").last_qty == 2
     third = say(env, "M", session="amb-qty-size")
     assert third.status == "answered"
-    assert third.checkout_url == "https://pandu-demo.myshopify.com/cart/900002:2"
+    assert third.checkout_url == "https://troli-demo.myshopify.com/cart/900002:2"
 
 
 def test_ambiguous_shipping_qty_carries_to_follow_up(env: SimpleNamespace) -> None:

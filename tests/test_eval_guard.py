@@ -10,13 +10,13 @@ from types import ModuleType
 import pytest
 from fastapi.testclient import TestClient
 
-from pandu.api import create_app
+from troli.api import create_app
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_run_eval() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("pandu_run_eval", ROOT / "eval" / "run_eval.py")
+    spec = importlib.util.spec_from_file_location("troli_run_eval", ROOT / "eval" / "run_eval.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -28,7 +28,7 @@ run_eval = _load_run_eval()
 
 @pytest.fixture()
 def golden_path() -> Iterator[Path]:
-    with tempfile.TemporaryDirectory(prefix="pandu-eval-test-") as directory:
+    with tempfile.TemporaryDirectory(prefix="troli-eval-test-") as directory:
         yield Path(directory) / "golden.jsonl"
 
 

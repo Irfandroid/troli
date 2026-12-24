@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from pandu.models import ToolResult
-from pandu.store import CatalogStore, HandoffStore
-from pandu.tools import ToolBox
+from troli.models import ToolResult
+from troli.store import CatalogStore, HandoffStore
+from troli.tools import ToolBox
 
 CSV_HEADER = (
     "Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,"
@@ -20,7 +20,7 @@ CSV_HEADER = (
 
 @pytest.fixture()
 def temp_dir() -> Iterator[Path]:
-    path = Path(tempfile.mkdtemp(prefix="pandu-test-"))
+    path = Path(tempfile.mkdtemp(prefix="troli-test-"))
     try:
         yield path
     finally:
@@ -248,7 +248,7 @@ def test_create_checkout_link_uses_variant_price(env: tuple[ToolBox, CatalogStor
     result = tools.create_checkout_link("900003", qty=2)
     assert result.ok is True and result.data is not None
     data = result.data
-    assert data["checkout_url"] == "https://pandu-demo.myshopify.com/cart/900003:2"
+    assert data["checkout_url"] == "https://troli-demo.myshopify.com/cart/900003:2"
     assert data["variant_id"] == "900003"
     assert data["qty"] == 2
     assert data["product_id"] == "classic-cotton-tee"
@@ -257,11 +257,11 @@ def test_create_checkout_link_uses_variant_price(env: tuple[ToolBox, CatalogStor
     assert data["option_value"] == "L"
     assert data["unit_price_cents"] == 2199
     assert data["subtotal_cents"] == 4398
-    assert data["shop_domain"] == "pandu-demo.myshopify.com"
+    assert data["shop_domain"] == "troli-demo.myshopify.com"
 
     single = tools.create_checkout_link("900007", qty=1)
     assert single.ok is True and single.data is not None
-    assert single.data["checkout_url"] == "https://pandu-demo.myshopify.com/cart/900007:1"
+    assert single.data["checkout_url"] == "https://troli-demo.myshopify.com/cart/900007:1"
     assert single.data["unit_price_cents"] == 1250
     assert single.data["subtotal_cents"] == 1250
 
@@ -299,7 +299,7 @@ def test_create_checkout_link_insufficient_and_zero_stock(temp_dir: Path) -> Non
 
     ok = tools.create_checkout_link("900003", qty=5)
     assert ok.ok is True and ok.data is not None
-    assert ok.data["checkout_url"] == "https://pandu-demo.myshopify.com/cart/900003:5"
+    assert ok.data["checkout_url"] == "https://troli-demo.myshopify.com/cart/900003:5"
     assert ok.data["unit_price_cents"] == 1200
     assert ok.data["subtotal_cents"] == 6000
 

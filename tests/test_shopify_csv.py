@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from pandu.shopify_csv import (
+from troli.shopify_csv import (
     FIRST_VARIANT_ID,
     ShopifyCSVError,
     load_products,
@@ -248,7 +248,7 @@ def test_parse_products_validates_bad_input(text: str, message: str) -> None:
 
 @pytest.fixture()
 def temp_dir() -> Iterator[Path]:
-    path = Path(tempfile.mkdtemp(prefix="pandu-test-"))
+    path = Path(tempfile.mkdtemp(prefix="troli-test-"))
     try:
         yield path
     finally:

@@ -276,7 +276,7 @@
     var msg = el('article', 'msg msg--assistant' + (status === 'handoff' ? ' msg--handoff' : ''));
 
     var row = el('div', 'msg__row');
-    row.append(el('span', 'msg__who', 'Pandu'));
+    row.append(el('span', 'msg__who', 'Troli'));
     if (status) {
       row.append(statusBadge(status));
     }
@@ -415,7 +415,7 @@
 
     busy = true;
     setBusyUI(true);
-    setStatus('Pandu sedang menyusun jawaban…');
+    setStatus('Troli sedang menyusun jawaban…');
     log.setAttribute('aria-busy', 'true');
 
     var city = cityInput.value.trim();
@@ -535,7 +535,7 @@
   });
 
   messageInput.addEventListener('input', function () {
-    if (!busy && formStatus && formStatus.textContent && formStatus.textContent !== 'Pandu sedang menyusun jawaban…') {
+    if (!busy && formStatus && formStatus.textContent && formStatus.textContent !== 'Troli sedang menyusun jawaban…') {
       setStatus('');
     }
   });

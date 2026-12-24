@@ -9,13 +9,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from pandu.api import app as module_app
-from pandu.api import create_app
+from troli.api import app as module_app
+from troli.api import create_app
 
 
 @pytest.fixture()
 def workdir() -> Iterator[Path]:
-    path = Path(tempfile.mkdtemp(prefix="pandu-test-"))
+    path = Path(tempfile.mkdtemp(prefix="troli-test-"))
     try:
         yield path
     finally:
@@ -33,14 +33,14 @@ def test_health(client: TestClient) -> None:
     assert response.json() == {
         "status": "ok",
         "planner": "rules",
-        "shop_domain": "pandu-demo.myshopify.com",
+        "shop_domain": "troli-demo.myshopify.com",
     }
 
 
 def test_health_uses_env_shop_domain(
     workdir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PANDU_SHOP_DOMAIN", "env-demo.myshopify.com")
+    monkeypatch.setenv("TROLI_SHOP_DOMAIN", "env-demo.myshopify.com")
     custom = TestClient(create_app(static_dir=workdir))
     assert custom.get("/api/health").json()["shop_domain"] == "env-demo.myshopify.com"
 
@@ -132,7 +132,7 @@ def test_chat_checkout_variant_grounded(client: TestClient) -> None:
     ).json()
     assert payload["intent"] == "checkout"
     assert payload["status"] == "answered"
-    assert payload["checkout_url"] == "https://pandu-demo.myshopify.com/cart/900002:1"
+    assert payload["checkout_url"] == "https://troli-demo.myshopify.com/cart/900002:1"
     assert payload["checkout_url"] in payload["reply"]
     assert "$19.99" in payload["reply"]
     assert "create_checkout_link" in payload["meta"]["tool_calls"]
@@ -146,7 +146,7 @@ def test_chat_checkout_single_variant_without_size(client: TestClient) -> None:
     ).json()
     assert payload["intent"] == "checkout"
     assert payload["status"] == "answered"
-    assert payload["checkout_url"] == "https://pandu-demo.myshopify.com/cart/900007:1"
+    assert payload["checkout_url"] == "https://troli-demo.myshopify.com/cart/900007:1"
     assert "$12.50" in payload["reply"]
     assert "Default" in payload["reply"]
 
@@ -278,7 +278,7 @@ def test_root_returns_json_hint_when_index_missing(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("application/json")
     payload = response.json()
-    assert payload["name"] == "Pandu"
+    assert payload["name"] == "Troli"
     assert payload["health"] == "/api/health"
     assert payload["chat"] == "/api/chat"
     assert payload["docs"] == "/docs"
@@ -288,20 +288,20 @@ def test_root_and_static_serve_index_when_present(workdir: Path) -> None:
     static_dir = workdir / "static"
     static_dir.mkdir()
     (static_dir / "index.html").write_text(
-        "<!doctype html><html><body><h1>Pandu Test Storefront</h1></body></html>",
+        "<!doctype html><html><body><h1>Troli Test Storefront</h1></body></html>",
         encoding="utf-8",
     )
-    (static_dir / "app.js").write_text("console.log('pandu-static');\n", encoding="utf-8")
+    (static_dir / "app.js").write_text("console.log('troli-static');\n", encoding="utf-8")
     client = TestClient(create_app(static_dir=static_dir))
 
     root = client.get("/")
     assert root.status_code == 200
     assert root.headers["content-type"].startswith("text/html")
-    assert "Pandu Test Storefront" in root.text
+    assert "Troli Test Storefront" in root.text
 
     js = client.get("/static/app.js")
     assert js.status_code == 200
-    assert "pandu-static" in js.text
+    assert "troli-static" in js.text
 
 
 def test_missing_static_directory_is_tolerated(workdir: Path) -> None:

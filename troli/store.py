@@ -10,7 +10,7 @@ from .models import Catalog, HandoffTicket, Product, SessionState, Variant
 from .shopify_csv import load_products
 
 DEFAULT_CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "shopify-dummy-products.csv"
-DEFAULT_SHOP_DOMAIN = "pandu-demo.myshopify.com"
+DEFAULT_SHOP_DOMAIN = "troli-demo.myshopify.com"
 STORE_NAME = "Demo Store"
 
 FREE_SHIPPING_MIN = 7_500
@@ -231,7 +231,7 @@ class CatalogStore:
     def load(cls, csv_path: Path | str | None = None, shop_domain: str | None = None) -> CatalogStore:
         path = Path(csv_path) if csv_path else DEFAULT_CSV_PATH
         products = load_products(path)
-        resolved_domain = shop_domain if shop_domain is not None else os.environ.get("PANDU_SHOP_DOMAIN", "")
+        resolved_domain = shop_domain if shop_domain is not None else os.environ.get("TROLI_SHOP_DOMAIN", "")
         domain = (resolved_domain or "").strip() or DEFAULT_SHOP_DOMAIN
         catalog = Catalog(
             store_name=STORE_NAME,

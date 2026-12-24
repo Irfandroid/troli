@@ -1,4 +1,4 @@
-"""Offline golden-set evaluation for Pandu.
+"""Offline golden-set evaluation for Troli.
 
 Replays eval/golden.jsonl against a fresh FastAPI app via TestClient and writes
 eval/report.json plus eval/report.md. Exit code is non-zero only with --check
@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient
-from pandu.api import create_app
+from troli.api import create_app
 
 REQUIRED_METRICS = (
     "intent_accuracy",
@@ -360,7 +360,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     threshold = report["threshold"]
     gate_failed = [name for name in REQUIRED_METRICS if metrics[name] < threshold]
     lines = [
-        "# Pandu offline eval report",
+        "# Troli offline eval report",
         "",
         f"- Generated: {report['generated_at']}",
         f"- Golden cases: {metrics['total']} (passed {metrics['cases_passed']})",
@@ -419,7 +419,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run Pandu offline golden evaluation")
+    parser = argparse.ArgumentParser(description="Run Troli offline golden evaluation")
     parser.add_argument(
         "--check",
         action="store_true",
@@ -459,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
     report_md.write_text(render_markdown(report), encoding="utf-8")
 
     print(
-        f"Pandu eval: {metrics['cases_passed']}/{metrics['total']} cases passed "
+        f"Troli eval: {metrics['cases_passed']}/{metrics['total']} cases passed "
         f"(overall_pass_rate={metrics['overall_pass_rate']:.2f}%)"
     )
     print(
